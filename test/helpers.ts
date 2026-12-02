@@ -11,9 +11,9 @@ import type { MailMessage } from '../src/mail/mail.service'
 export const CSRF = { 'x-noctis-csrf': '1' } as const
 export const PASSWORD = 'correct-horse-battery'
 
-/** App with a high login limit so ordinary tests never hit the throttle. */
-export async function startApp(loginLimit = 1000): Promise<{ app: INestApplication; db: PrismaService }> {
-  const app = await createApp({ loginLimit })
+/** App with high login and bag-quote limits so ordinary tests never hit the throttle. */
+export async function startApp(loginLimit = 1000, bagQuoteLimit = 1000): Promise<{ app: INestApplication; db: PrismaService }> {
+  const app = await createApp({ loginLimit, bagQuoteLimit })
   return { app, db: app.get(PrismaService) }
 }
 

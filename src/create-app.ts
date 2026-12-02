@@ -13,11 +13,13 @@ export interface CreateAppOptions {
    * resend-verification). Production uses 5; tests raise it so only the throttle test hits it.
    */
   loginLimit?: number
+  /** Requests per IP per minute on POST /store/bag/quote. Production uses 60; tests raise it the same way. */
+  bagQuoteLimit?: number
 }
 
 /** Builds and initialises the API. Shared by main.ts and the e2e tests. */
 export async function createApp(options: CreateAppOptions = {}): Promise<INestApplication> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot({ loginLimit: options.loginLimit ?? 5 }), {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot({ loginLimit: options.loginLimit ?? 5, bagQuoteLimit: options.bagQuoteLimit ?? 60 }), {
     logger: config.NODE_ENV === 'test' ? ['error', 'warn'] : ['log', 'error', 'warn'],
   })
   app.disable('x-powered-by')

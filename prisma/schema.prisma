@@ -240,6 +240,8 @@ model Product {
 
   @@index([subcategoryId, status])
   @@index([brandId])
+  /// Storefront search (ILIKE '%word%')
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Product_name_trgm_idx")
 }
 
 model ProductAttributeValue {
@@ -253,6 +255,7 @@ model ProductAttributeValue {
 
   @@unique([productId, attributeId])
   @@index([attributeId, value])
+  @@index([value(ops: raw("gin_trgm_ops"))], type: Gin, map: "ProductAttributeValue_value_trgm_idx")
 }
 
 model Variant {
@@ -278,6 +281,9 @@ model Variant {
   purchaseItems  PurchaseOrderItem[]
 
   @@index([productId])
+  /// Storefront: lowest active price per product
+  @@index([productId, active, price])
+  @@index([sku(ops: raw("gin_trgm_ops"))], type: Gin, map: "Variant_sku_trgm_idx")
 }
 
 model ProductImage {
@@ -438,6 +444,9 @@ model OrderItem {
   quantity    Int
   lineTotal   Int
   returnItems ReturnItem[]
+
+  /// Storefront best_selling sort
+  @@index([variantId])
 }
 
 model OrderEvent {
