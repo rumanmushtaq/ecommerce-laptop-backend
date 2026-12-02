@@ -1,0 +1,258 @@
+/**
+ * Idempotent database seed: run it as often as you like. It only creates rows that
+ * are missing, so a second run changes nothing and never overwrites admin edits
+ * (including the owner's password).
+ *
+ *   npm run seed -w @noctis/db
+ */
+import path from 'node:path'
+import { PrismaClient } from '@prisma/client'
+import argon2 from 'argon2'
+import dotenv from 'dotenv'
+import { products as catalog } from './catalog-snapshot'
+import {
+  CATEGORY_TREE,
+  EXPENSE_CATEGORIES,
+  SITE_CONTENT,
+  buildAttributes,
+  buildBrands,
+  buildSeedProducts,
+  type CatalogProduct,
+} from './seed-data'
+
+export interface SeedSummary {
+  categories: number
+  subcategories: number
+  attributes: number
+  brands: number
+  products: number
+  variants: number
+  images: number
+  attributeValues: number
+  purchaseMovements: number
+  expenseCategories: number
+  siteContent: number
+  owners: number
+  created: { products: number; variants: number; movements: number; owner: boolean }
+}
+
+type Log = (msg: string) => void
+
+export async function seed(prisma: PrismaClient, log: Log = console.log): Promise<SeedSummary> {
+  const source = catalog as unknown as CatalogProduct[]
+  const seedProducts = buildSeedProducts(source)
+  const attributes = buildAttributes(source)
+  const created = { products: 0, variants: 0, movements: 0, owner: false }
+
+  // ---- Categories and subcategories ----
+  const categoryIds = new Map<string, string>()
+  const subcategoryIds = new Map<string, string>() // "category/sub" -> id
+  for (const c of CATEGORY_TREE) {
+    const category = await prisma.category.upsert({
+      where: { slug: c.slug },
+      create: { name: c.name, slug: c.slug, sortOrder: c.sortOrder },
+      update: {},
+    })
+    categoryIds.set(c.slug, category.id)
+    for (const s of c.subcategories) {
+      const sub = await prisma.subcategory.upsert({
+        where: { categoryId_slug: { categoryId: category.id, slug: s.slug } },
+        create: { categoryId: category.id, name: s.name, slug: s.slug, sortOrder: s.sortOrder },
+        update: {},
+      })
+      subcategoryIds.set(`${c.slug}/${s.slug}`, sub.id)
+    }
+  }
+
+  // ---- Attributes ----
+  const attributeIds = new Map<string, string>() // "category/key" -> id
+  for (const a of attributes) {
+    const categoryId = categoryIds.get(a.categorySlug)!
+    const row = await prisma.attribute.upsert({
+      where: { categoryId_key: { categoryId, key: a.key } },
+      create: {
+        categoryId,
+        key: a.key,
+        name: a.name,
+        type: a.type,
+        unit: a.unit,
+        options: a.options,
+        filterable: a.filterable,
+        sortOrder: a.sortOrder,
+      },
+      update: {},
+    })
+    attributeIds.set(`${a.categorySlug}/${a.key}`, row.id)
+  }
+
+  // ---- Brands ----
+  const brandIds = new Map<string, string>()
+  for (const b of buildBrands(source)) {
+    const row = await prisma.brand.upsert({ where: { slug: b.slug }, create: b, update: {} })
+    brandIds.set(b.name, row.id)
+  }
+
+  // ---- Products, images, attribute values, variants and opening stock ----
+  for (const p of seedProducts) {
+    await prisma.$transaction(async (tx) => {
+      let product = await tx.product.findUnique({ where: { slug: p.slug } })
+      if (!product) {
+        product = await tx.product.create({
+          data: {
+            subcategoryId: subcategoryIds.get(`${p.categorySlug}/${p.subcategorySlug}`)!,
+            brandId: brandIds.get(p.brand)!,
+            name: p.name,
+            slug: p.slug,
+            blurb: p.blurb,
+            badge: p.badge,
+            rating: p.rating,
+            reviewCount: p.reviewCount,
+            model3d: p.model3d,
+            variant3d: p.variant3d,
+            status: p.status,
+            featured: p.featured,
+          },
+        })
+        created.products++
+      }
+
+      const image = await tx.productImage.findFirst({ where: { productId: product.id, url: p.imageUrl } })
+      if (!image) {
+        await tx.productImage.create({ data: { productId: product.id, url: p.imageUrl, alt: p.name, sortOrder: 0 } })
+      }
+
+      for (const v of p.attributes) {
+        const attributeId = attributeIds.get(`${p.categorySlug}/${v.key}`)!
+        await tx.productAttributeValue.upsert({
+          where: { productId_attributeId: { productId: product.id, attributeId } },
+          create: { productId: product.id, attributeId, value: v.value, numberValue: v.numberValue },
+          update: {},
+        })
+      }
+
+      for (const [i, v] of p.variants.entries()) {
+        const existing = await tx.variant.findUnique({ where: { sku: v.sku } })
+        if (existing) continue
+        const variant = await tx.variant.create({
+          data: {
+            productId: product.id,
+            sku: v.sku,
+            name: v.name,
+            options: v.options,
+            price: v.price,
+            compareAtPrice: v.compareAtPrice,
+            costPrice: v.costPrice,
+            stock: v.stock,
+            lowStockAt: v.lowStockAt,
+            sortOrder: i,
+          },
+        })
+        created.variants++
+        // Opening stock goes through the ledger so the cached stock always equals the sum of movements
+        await tx.stockMovement.create({
+          data: {
+            variantId: variant.id,
+            type: 'PURCHASE',
+            quantity: v.stock,
+            unitCost: v.costPrice,
+            note: 'Opening stock (seed)',
+          },
+        })
+        created.movements++
+      }
+    })
+  }
+
+  // ---- Expense categories ----
+  for (const e of EXPENSE_CATEGORIES) {
+    await prisma.expenseCategory.upsert({ where: { name: e.name }, create: e, update: {} })
+  }
+
+  // ---- Site content ----
+  for (const s of SITE_CONTENT) {
+    await prisma.siteContent.upsert({ where: { key: s.key }, create: { key: s.key, value: s.value }, update: {} })
+  }
+
+  // ---- Owner ----
+  const email = process.env.SEED_OWNER_EMAIL?.trim().toLowerCase()
+  const password = process.env.SEED_OWNER_PASSWORD
+  if (!email || !password) {
+    log('! SEED_OWNER_EMAIL or SEED_OWNER_PASSWORD is missing — skipped the owner user.')
+  } else {
+    const existing = await prisma.user.findUnique({ where: { email } })
+    if (!existing) {
+      const passwordHash = await argon2.hash(password, { type: argon2.argon2id })
+      await prisma.user.create({ data: { email, name: 'Store Owner', role: 'OWNER', passwordHash } })
+      created.owner = true
+    }
+  }
+
+  const [
+    categories,
+    subcategories,
+    attributeCount,
+    brands,
+    productCount,
+    variants,
+    images,
+    attributeValues,
+    purchaseMovements,
+    expenseCategories,
+    siteContent,
+    owners,
+  ] = await Promise.all([
+    prisma.category.count(),
+    prisma.subcategory.count(),
+    prisma.attribute.count(),
+    prisma.brand.count(),
+    prisma.product.count(),
+    prisma.variant.count(),
+    prisma.productImage.count(),
+    prisma.productAttributeValue.count(),
+    prisma.stockMovement.count({ where: { type: 'PURCHASE' } }),
+    prisma.expenseCategory.count(),
+    prisma.siteContent.count(),
+    prisma.user.count({ where: { role: 'OWNER' } }),
+  ])
+
+  const summary: SeedSummary = {
+    categories,
+    subcategories,
+    attributes: attributeCount,
+    brands,
+    products: productCount,
+    variants,
+    images,
+    attributeValues,
+    purchaseMovements,
+    expenseCategories,
+    siteContent,
+    owners,
+    created,
+  }
+
+  log(
+    [
+      'Seed complete.',
+      `  categories ${categories}, subcategories ${subcategories}, attributes ${attributeCount}, brands ${brands}`,
+      `  products ${productCount}, variants ${variants}, images ${images}, attribute values ${attributeValues}`,
+      `  PURCHASE movements ${purchaseMovements}, expense categories ${expenseCategories}, site content ${siteContent}, owners ${owners}`,
+      `  created this run: ${created.products} products, ${created.variants} variants, ${created.movements} movements, owner ${created.owner ? 'yes' : 'no'}`,
+    ].join('\n'),
+  )
+  return summary
+}
+
+// Run only when executed directly (tsx prisma/seed.ts), not when imported by tests.
+const isMain = require.main === module
+
+if (isMain) {
+  dotenv.config({ path: path.resolve(__dirname, '../.env'), quiet: true })
+  const prisma = new PrismaClient()
+  seed(prisma)
+    .catch((err) => {
+      console.error(err)
+      process.exitCode = 1
+    })
+    .finally(() => prisma.$disconnect())
+}

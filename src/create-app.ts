@@ -1,0 +1,25 @@
+import 'reflect-metadata'
+import type { INestApplication } from '@nestjs/common'
+import { NestFactory } from '@nestjs/core'
+import type { NestExpressApplication } from '@nestjs/platform-express'
+import cookieParser from 'cookie-parser'
+import { config } from './config'
+import { AppModule } from './app.module'
+import { AllExceptionsFilter } from './common/http-exception.filter'
+
+export interface CreateAppOptions {
+  /** Login attempts per IP per minute. Production uses 5; tests raise it so only the throttle test hits it. */
+  loginLimit?: number
+}
+
+/** Builds and initialises the API. Shared by main.ts and the e2e tests. */
+export async function createApp(options: CreateAppOptions = {}): Promise<INestApplication> {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot({ loginLimit: options.loginLimit ?? 5 }), {
+    logger: config.NODE_ENV === 'test' ? ['error', 'warn'] : ['log', 'error', 'warn'],
+  })
+  app.disable('x-powered-by')
+  app.use(cookieParser())
+  app.useGlobalFilters(new AllExceptionsFilter())
+  await app.init()
+  return app
+}

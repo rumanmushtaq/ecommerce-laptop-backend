@@ -1,0 +1,16 @@
+# Local Postgres for development and tests (production uses Neon)
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: noctis-db
+    environment:
+      POSTGRES_USER: noctis
+      POSTGRES_PASSWORD: noctis
+      POSTGRES_DB: noctis
+    ports:
+      - '127.0.0.1:5442:5432'
+    volumes:
+      - noctis-db:/var/lib/postgresql/data
+      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+volumes:
+  noctis-db:
