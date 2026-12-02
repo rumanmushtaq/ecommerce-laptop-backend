@@ -14,3 +14,5 @@ services:
       - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
 volumes:
   noctis-db:
+    # Fixed name so the data survives renaming or moving this folder
+    name: noctis_noctis-db
