@@ -1,32 +1,44 @@
 import { z } from 'zod'
-import { imageRefSchema, listQuerySchema, optionalText, paisaField, slugField } from './common'
+import { imageRefSchema, listQuerySchema, optionalText, paisaField, queryBoolean, slugField } from './common'
 
 const nameField = z.string().trim().min(2, 'At least 2 characters').max(80, 'At most 80 characters')
 
 // ---------- Categories, subcategories, attributes, brands ----------
 
-export const categorySchema = z.object({
+const categoryShape = {
   name: nameField,
   slug: slugField.optional().or(z.literal('').transform(() => undefined)),
   description: optionalText(500),
   image: imageRefSchema.nullable().optional(),
-  sortOrder: z.number().int().min(0).max(10_000).default(0),
-  active: z.boolean().default(true),
+  sortOrder: z.number().int().min(0).max(10_000),
+  active: z.boolean(),
+}
+export const categorySchema = z.object({
+  ...categoryShape,
+  sortOrder: categoryShape.sortOrder.default(0),
+  active: categoryShape.active.default(true),
 })
 export type CategoryInput = z.input<typeof categorySchema>
-export const categoryUpdateSchema = categorySchema.partial()
+/** No defaults here: a PATCH must not reset the fields it leaves out. */
+export const categoryUpdateSchema = z.object(categoryShape).partial()
 export type CategoryUpdateInput = z.input<typeof categoryUpdateSchema>
 
-export const subcategorySchema = z.object({
-  categoryId: z.string().min(1, 'Choose a category'),
+const subcategoryShape = {
   name: nameField,
   slug: slugField.optional().or(z.literal('').transform(() => undefined)),
   image: imageRefSchema.nullable().optional(),
-  sortOrder: z.number().int().min(0).max(10_000).default(0),
-  active: z.boolean().default(true),
+  sortOrder: z.number().int().min(0).max(10_000),
+  active: z.boolean(),
+}
+export const subcategorySchema = z.object({
+  categoryId: z.string().min(1, 'Choose a category'),
+  ...subcategoryShape,
+  sortOrder: subcategoryShape.sortOrder.default(0),
+  active: subcategoryShape.active.default(true),
 })
 export type SubcategoryInput = z.input<typeof subcategorySchema>
-export const subcategoryUpdateSchema = subcategorySchema.omit({ categoryId: true }).partial()
+/** No defaults here: a PATCH must not reset the fields it leaves out. */
+export const subcategoryUpdateSchema = z.object(subcategoryShape).partial()
 export type SubcategoryUpdateInput = z.input<typeof subcategoryUpdateSchema>
 
 export const ATTRIBUTE_TYPES = ['TEXT', 'NUMBER', 'SELECT', 'BOOLEAN'] as const
@@ -127,7 +139,7 @@ export const productListQuerySchema = listQuerySchema.extend({
   categoryId: z.string().optional(),
   subcategoryId: z.string().optional(),
   brandId: z.string().optional(),
-  lowStock: z.coerce.boolean().optional(),
+  lowStock: queryBoolean,
 })
 export type ProductListQuery = z.input<typeof productListQuerySchema>
 

@@ -24,6 +24,12 @@ const schema = z.object({
   ARGON_TIME_COST: optionalInt,
   /** argon2 memory in KiB; lowered only in tests. */
   ARGON_MEMORY_COST: optionalInt,
+  /** Cloudinary signed uploads. Without all three the admin uploads to the API itself (local mode). */
+  CLOUDINARY_CLOUD_NAME: z.preprocess(emptyToUndefined, z.string().optional()),
+  CLOUDINARY_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+  CLOUDINARY_API_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
+  /** Folder for local-mode uploads; defaults to ./uploads next to src/ and dist/. */
+  UPLOAD_DIR: z.preprocess(emptyToUndefined, z.string().default(path.resolve(__dirname, '..', 'uploads'))),
 })
 
 export type AppConfig = z.infer<typeof schema>

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { listQuerySchema, optionalText, paisaField } from './common'
+import { listQuerySchema, optionalText, paisaField, queryBoolean } from './common'
 
 export const STOCK_MOVEMENT_TYPES = ['PURCHASE', 'SALE', 'ADJUSTMENT', 'RETURN', 'CANCEL_RESTOCK'] as const
 export const PURCHASE_ORDER_STATUSES = ['DRAFT', 'ORDERED', 'RECEIVED', 'CANCELLED'] as const
@@ -18,7 +18,7 @@ export const stockAdjustmentSchema = z.object({
 export type StockAdjustmentInput = z.input<typeof stockAdjustmentSchema>
 
 export const inventoryQuerySchema = listQuerySchema.extend({
-  lowStock: z.coerce.boolean().optional(),
+  lowStock: queryBoolean,
   categoryId: z.string().optional(),
 })
 

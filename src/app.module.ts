@@ -3,10 +3,15 @@ import type { DynamicModule, MiddlewareConsumer, NestModule } from '@nestjs/comm
 import { ThrottlerModule } from '@nestjs/throttler'
 import { AccountModule } from './account/account.module'
 import { AuthModule } from './auth/auth.module'
+import { CatalogModule } from './catalog/catalog.module'
 import { CsrfGuard } from './common/csrf.guard'
 import { HealthController } from './health/health.controller'
+import { InventoryModule } from './inventory/inventory.module'
 import { MailModule } from './mail/mail.module'
 import { PrismaModule } from './prisma/prisma.module'
+import { ProductsModule } from './products/products.module'
+import { PurchasingModule } from './purchasing/purchasing.module'
+import { UploadsModule } from './uploads/uploads.module'
 import { UsersModule } from './users/users.module'
 
 export interface AppModuleOptions {
@@ -28,6 +33,11 @@ export class AppModule implements NestModule {
         AuthModule,
         UsersModule,
         AccountModule,
+        UploadsModule,
+        CatalogModule,
+        ProductsModule,
+        InventoryModule,
+        PurchasingModule,
       ],
       controllers: [HealthController],
     }

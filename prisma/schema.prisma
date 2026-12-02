@@ -204,12 +204,14 @@ model Attribute {
 }
 
 model Brand {
-  id        String    @id @default(cuid())
-  name      String    @unique
-  slug      String    @unique
-  logoUrl   String?
-  createdAt DateTime  @default(now())
-  products  Product[]
+  id           String    @id @default(cuid())
+  name         String    @unique
+  slug         String    @unique
+  logoUrl      String?
+  logoPublicId String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @default(now()) @updatedAt
+  products     Product[]
 }
 
 model Product {
@@ -311,6 +313,7 @@ model StockMovement {
   createdAt   DateTime          @default(now())
 
   @@index([variantId, createdAt])
+  @@index([purchaseId])
 }
 
 model Supplier {
@@ -326,6 +329,7 @@ model Supplier {
   purchases   PurchaseOrder[]
 }
 
+/// `number` is PO-00001, PO-00002, … from the Postgres sequence "PurchaseOrder_number_seq" (see its migration).
 model PurchaseOrder {
   id         String              @id @default(cuid())
   number     String              @unique
@@ -349,6 +353,8 @@ model PurchaseOrderItem {
   variant    Variant       @relation(fields: [variantId], references: [id], onDelete: Restrict)
   quantity   Int
   unitCost   Int
+
+  @@index([purchaseId])
 }
 
 // ---------- Customers and orders ----------

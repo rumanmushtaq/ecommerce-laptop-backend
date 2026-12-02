@@ -17,6 +17,9 @@ playwright-report/
 .env.*
 !.env.example
 
+# local-mode image uploads
+/uploads/
+
 # misc
 .DS_Store
 *.log

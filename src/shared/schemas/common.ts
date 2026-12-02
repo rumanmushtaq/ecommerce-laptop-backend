@@ -26,6 +26,9 @@ export type ImageRef = z.infer<typeof imageRefSchema>
 /** Whole paisa (Rs 1 = 100). Forms show rupees and convert with toPaisa(). */
 export const paisaField = z.number().int('Whole paisa only').min(0, 'Cannot be negative').max(100_000_000_00, 'Too large')
 
+/** Query-string flag: "true"/"1" → true, "false"/"0" → false (plain z.coerce.boolean() reads "false" as true). */
+export const queryBoolean = z.preprocess((v) => (v === 'false' || v === '0' ? false : v), z.coerce.boolean()).optional()
+
 /** List endpoints: ?page=1&pageSize=50&q=search&sort=field:asc */
 export const listQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
