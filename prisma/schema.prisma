@@ -73,6 +73,11 @@ enum DiscountType {
   FIXED
 }
 
+enum AuthTokenPurpose {
+  RESET_PASSWORD
+  VERIFY_EMAIL
+}
+
 enum PaymentMethod {
   CASH
   BANK_TRANSFER
@@ -92,9 +97,12 @@ model User {
   role         Role           @default(STAFF)
   active       Boolean        @default(true)
   lastLoginAt  DateTime?
+  /// Access tokens issued before this moment are rejected (password reset / change)
+  passwordChangedAt DateTime?
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
   sessions     RefreshToken[]
+  authTokens   AuthToken[]
   orderEvents  OrderEvent[]
   movements    StockMovement[]
   expenses     Expense[]
@@ -111,6 +119,24 @@ model RefreshToken {
   createdAt DateTime  @default(now())
 
   @@index([userId])
+}
+
+/// One-time emailed link (password reset, email verification). Only the SHA-256 of the token is stored.
+/// Belongs to an admin user or a shopper, never both.
+model AuthToken {
+  id         String           @id @default(cuid())
+  purpose    AuthTokenPurpose
+  tokenHash  String           @unique
+  userId     String?
+  user       User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customerId String?
+  customer   Customer?        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime         @default(now())
+
+  @@index([userId, purpose])
+  @@index([customerId, purpose])
 }
 
 model AuditLog {
@@ -327,14 +353,34 @@ model PurchaseOrderItem {
 
 // ---------- Customers and orders ----------
 
+/// A shopper. Guest checkout creates a row without a password; registering with the same phone claims it.
 model Customer {
-  id        String   @id @default(cuid())
-  name      String
-  phone     String   @unique
-  email     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  orders    Order[]
+  id              String                 @id @default(cuid())
+  name            String
+  phone           String                 @unique
+  email           String?                @unique
+  passwordHash    String?
+  emailVerifiedAt DateTime?
+  lastLoginAt     DateTime?
+  /// Access tokens issued before this moment are rejected (password reset / change)
+  passwordChangedAt DateTime?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  orders          Order[]
+  sessions        CustomerRefreshToken[]
+  authTokens      AuthToken[]
+}
+
+model CustomerRefreshToken {
+  id         String    @id @default(cuid())
+  customerId String
+  customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([customerId])
 }
 
 model Order {

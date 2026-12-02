@@ -39,8 +39,17 @@ admin repo. Change both together.
 |---|---|---|
 | GET | /health | public |
 | POST | /auth/login, /auth/refresh, /auth/logout | public |
+| POST | /auth/forgot-password, /auth/reset-password | public |
 | GET | /auth/me | signed in |
+| POST | /auth/change-password | signed in |
 | GET, POST | /users | owner |
 | PATCH | /users/:id | owner |
+| POST | /account/register, /account/login, /account/refresh, /account/logout | public (shoppers) |
+| POST | /account/forgot-password, /account/reset-password, /account/verify-email | public (shoppers) |
+| GET, PATCH | /account/me | signed-in shopper |
+| POST | /account/change-password, /account/resend-verification | signed-in shopper |
+
+Full auth contract (bodies, status codes, cookies, email links): `docs/auth-contract.md`. Emails go through
+Resend when `RESEND_API_KEY` is set; without it they (and their links) are written to the console log.
 
 Every POST/PUT/PATCH/DELETE must send the header `x-noctis-csrf: 1`.

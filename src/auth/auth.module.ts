@@ -10,6 +10,6 @@ import { RolesGuard } from './roles.guard'
   imports: [JwtModule.register({ secret: config.JWT_SECRET, signOptions: { algorithm: 'HS256' } })],
   controllers: [AuthController],
   providers: [AuthService, JwtGuard, RolesGuard],
-  exports: [AuthService, JwtGuard, RolesGuard],
+  exports: [AuthService, JwtGuard, RolesGuard, JwtModule],
 })
 export class AuthModule {}

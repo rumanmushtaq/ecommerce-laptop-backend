@@ -17,6 +17,9 @@ const schema = z.object({
   PORT: z.preprocess(emptyToUndefined, z.coerce.number().int().positive().default(4000)),
   ADMIN_ORIGIN: z.preprocess(emptyToUndefined, z.string().default('http://localhost:5190')),
   WEB_ORIGIN: z.preprocess(emptyToUndefined, z.string().default('http://localhost:5188')),
+  /** Resend API key. Without it emails are logged to the console instead of sent. */
+  RESEND_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+  MAIL_FROM: z.preprocess(emptyToUndefined, z.string().default('Noctis <onboarding@resend.dev>')),
   /** argon2 iterations; lowered only in tests. */
   ARGON_TIME_COST: optionalInt,
   /** argon2 memory in KiB; lowered only in tests. */

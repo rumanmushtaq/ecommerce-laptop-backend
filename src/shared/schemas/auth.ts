@@ -1,7 +1,12 @@
 import { z } from 'zod'
 import { ROLES } from '../roles'
 
-export const emailField = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email'))
+export const emailField = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254, 'At most 254 characters')
+  .pipe(z.email('Enter a valid email'))
 export const passwordField = z.string().min(8, 'At least 8 characters').max(128, 'At most 128 characters')
 
 export const loginSchema = z.object({

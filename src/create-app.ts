@@ -8,7 +8,10 @@ import { AppModule } from './app.module'
 import { AllExceptionsFilter } from './common/http-exception.filter'
 
 export interface CreateAppOptions {
-  /** Login attempts per IP per minute. Production uses 5; tests raise it so only the throttle test hits it. */
+  /**
+   * Requests per IP per minute on each throttled auth route (logins, register, forgot-password,
+   * resend-verification). Production uses 5; tests raise it so only the throttle test hits it.
+   */
   loginLimit?: number
 }
 

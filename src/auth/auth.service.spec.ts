@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt'
 import { hashPassword, verifyPassword } from './password'
 import { AuthService } from './auth.service'
 import { hashToken, newRefreshToken } from './tokens'
+import type { MailService } from '../mail/mail.service'
 import type { PrismaService } from '../prisma/prisma.service'
 
 describe('password', () => {
@@ -37,7 +38,7 @@ describe('AuthService.login', () => {
       user: { findUnique: jest.fn().mockResolvedValue(user), update: jest.fn() },
       refreshToken: { create: jest.fn() },
     }
-    const service = new AuthService(db as unknown as PrismaService, new JwtService({ secret: 'x'.repeat(40) }))
+    const service = new AuthService(db as unknown as PrismaService, new JwtService({ secret: 'x'.repeat(40) }), {} as MailService)
     return { service, db }
   }
 
@@ -59,5 +60,33 @@ describe('AuthService.login', () => {
     expect(db.user.update).toHaveBeenCalledWith(expect.objectContaining({ data: { lastLoginAt: expect.any(Date) } }))
     const stored = db.refreshToken.create.mock.calls[0][0].data
     expect(stored.tokenHash).toBe(hashToken(out.tokens.refreshToken))
+  })
+
+  it("signs access tokens with kind 'user'", async () => {
+    const user = { id: 'u1', name: 'A', email: 'a@b.pk', role: 'OWNER', active: true, passwordHash: await hashPassword('right-password') }
+    const { service } = await serviceWith(user)
+    const out = await service.login({ email: 'a@b.pk', password: 'right-password' })
+    expect(new JwtService({ secret: 'x'.repeat(40) }).decode(out.tokens.accessToken)).toMatchObject({ sub: 'u1', role: 'OWNER', kind: 'user' })
+  })
+})
+
+describe('AuthService.userFromAccessToken', () => {
+  const jwt = new JwtService({ secret: 'x'.repeat(40) })
+  const user = { id: 'u1', name: 'A', email: 'a@b.pk', role: 'OWNER', active: true }
+  const service = new AuthService(
+    { user: { findUnique: jest.fn().mockResolvedValue(user) } } as unknown as PrismaService,
+    jwt,
+    {} as MailService,
+  )
+
+  it("accepts kind 'user'", async () => {
+    expect(await service.userFromAccessToken(jwt.sign({ sub: 'u1', role: 'OWNER', kind: 'user' }))).toMatchObject({ id: 'u1' })
+  })
+
+  it("refuses a shopper token (kind 'customer') and a token without kind", async () => {
+    for (const payload of [{ sub: 'u1', kind: 'customer' }, { sub: 'u1', role: 'OWNER' }]) {
+      const err = await service.userFromAccessToken(jwt.sign(payload)).catch((e) => e)
+      expect(err.getResponse()).toMatchObject({ statusCode: 401, code: 'UNAUTHENTICATED' })
+    }
   })
 })

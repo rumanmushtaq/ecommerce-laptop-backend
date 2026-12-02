@@ -1,14 +1,16 @@
 import { Module, RequestMethod } from '@nestjs/common'
 import type { DynamicModule, MiddlewareConsumer, NestModule } from '@nestjs/common'
 import { ThrottlerModule } from '@nestjs/throttler'
+import { AccountModule } from './account/account.module'
 import { AuthModule } from './auth/auth.module'
 import { CsrfGuard } from './common/csrf.guard'
 import { HealthController } from './health/health.controller'
+import { MailModule } from './mail/mail.module'
 import { PrismaModule } from './prisma/prisma.module'
 import { UsersModule } from './users/users.module'
 
 export interface AppModuleOptions {
-  /** Login attempts allowed per IP per minute. */
+  /** Requests allowed per IP per minute on each throttled route (login, register, forgot-password, resend-verification). */
   loginLimit: number
 }
 
@@ -18,11 +20,14 @@ export class AppModule implements NestModule {
     return {
       module: AppModule,
       imports: [
-        // Only routes that opt in with @UseGuards(ThrottlerGuard) are limited (today: POST /auth/login).
+        // Only routes that opt in with @UseGuards(ThrottlerGuard) are limited, each route counted separately:
+        // /auth/login, /auth/forgot-password and /account/{register,login,forgot-password,resend-verification}.
         ThrottlerModule.forRoot({ throttlers: [{ name: 'login', ttl: 60_000, limit: options.loginLimit }] }),
         PrismaModule,
+        MailModule,
         AuthModule,
         UsersModule,
+        AccountModule,
       ],
       controllers: [HealthController],
     }
