@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common'
 import type { PrismaService } from '../src/prisma/prisma.service'
 import { createProduct, makeCatalog, makeTeam, resetCatalog, resetDb } from './helpers'
-import type { CatalogFixture } from './helpers'
+import type { CatalogFixture, Team } from './helpers'
 
 /**
  * A small storefront catalog, built through the real admin API where it matters (attribute parsing)
@@ -18,6 +18,8 @@ export interface StoreFixture extends CatalogFixture {
   ids: Record<string, string>
   /** variant id by SKU */
   variants: Record<string, string>
+  /** Signed-in admin agents (owner built the catalog) */
+  team: Team
 }
 
 const photo = (name: string, extra: Record<string, unknown> = {}) => ({
@@ -289,7 +291,7 @@ export async function buildStoreCatalog(app: INestApplication, db: PrismaService
   }
   await db.product.update({ where: { id: ids['archived-laptop'] }, data: { status: 'ARCHIVED' } })
 
-  return { ...c, lenovo, attr: { ...c.attr, weight }, ids, variants }
+  return { ...c, lenovo, attr: { ...c.attr, weight }, ids, variants, team }
 }
 
 /** Every key anywhere in a JSON value. */

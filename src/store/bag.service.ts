@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common'
+import type { Prisma } from '@prisma/client'
 import type { BagQuoteInput, BagQuoteLine } from '../shared'
 import { PrismaService } from '../prisma/prisma.service'
 
 /** Most of one variant a shopper may buy at once. */
-const MAX_PER_LINE = 9
+export const MAX_PER_LINE = 9
 
 @Injectable()
 export class BagService {
@@ -12,13 +13,14 @@ export class BagService {
   /**
    * Prices every line from the database. Lines for the same variant are merged (first position kept).
    * Unavailable lines carry no product details: the variant may belong to a draft that was never public.
+   * Checkout passes its transaction as `client` so prices and stock are read under its row locks.
    */
-  async quote(input: BagQuoteInput): Promise<{ lines: BagQuoteLine[]; subtotal: number }> {
+  async quote(input: BagQuoteInput, client: Prisma.TransactionClient = this.db): Promise<{ lines: BagQuoteLine[]; subtotal: number }> {
     const wanted = new Map<string, number>()
     for (const l of input.lines) wanted.set(l.variantId, (wanted.get(l.variantId) ?? 0) + l.quantity)
     if (wanted.size === 0) return { lines: [], subtotal: 0 }
 
-    const variants = await this.db.variant.findMany({
+    const variants = await client.variant.findMany({
       where: { id: { in: [...wanted.keys()] } },
       select: {
         id: true,

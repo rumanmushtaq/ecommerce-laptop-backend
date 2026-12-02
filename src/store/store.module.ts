@@ -8,5 +8,6 @@ import { StoreService } from './store.service'
 @Module({
   controllers: [StoreController],
   providers: [StoreService, StoreFacetsService, BagService],
+  exports: [BagService],
 })
 export class StoreModule {}
