@@ -21,4 +21,11 @@ describe('can', () => {
     expect(can('STAFF', 'catalog.edit')).toBe(false)
     expect(can('STAFF', 'dashboard.view')).toBe(false)
   })
+
+  it('lets managers adjust stock and handle purchasing, accountants purchase but not adjust', () => {
+    expect(can('MANAGER', 'inventory.adjust')).toBe(true)
+    expect(can('ACCOUNTANT', 'inventory.adjust')).toBe(false)
+    expect(can('ACCOUNTANT', 'purchasing.manage')).toBe(true)
+    expect(can('STAFF', 'purchasing.manage')).toBe(false)
+  })
 })

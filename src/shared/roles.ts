@@ -13,6 +13,9 @@ export const PERMISSIONS = {
   'dashboard.view': ['OWNER', 'MANAGER', 'ACCOUNTANT'],
   'catalog.view': ['OWNER', 'MANAGER', 'ACCOUNTANT', 'STAFF'],
   'catalog.edit': ['OWNER', 'MANAGER'],
+  'inventory.adjust': ['OWNER', 'MANAGER'],
+  /** Suppliers and purchase orders, including the unit costs on them */
+  'purchasing.manage': ['OWNER', 'MANAGER', 'ACCOUNTANT'],
   'orders.view': ['OWNER', 'MANAGER', 'ACCOUNTANT', 'STAFF'],
   'orders.edit': ['OWNER', 'MANAGER', 'STAFF'],
   'customers.view': ['OWNER', 'MANAGER', 'ACCOUNTANT', 'STAFF'],
