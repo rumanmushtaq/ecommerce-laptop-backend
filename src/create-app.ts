@@ -5,6 +5,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express'
 import cookieParser from 'cookie-parser'
 import { config } from './config'
 import { AppModule } from './app.module'
+import { setupDocs } from './docs/swagger'
 import { AllExceptionsFilter } from './common/http-exception.filter'
 
 export interface CreateAppOptions {
@@ -23,6 +24,8 @@ export interface CreateAppOptions {
   cronLimit?: number
   /** Take the client IP from X-Forwarded-For. Defaults to TRUST_PROXY (on by itself on Vercel). */
   trustProxy?: boolean
+  /** Serve Swagger UI at /docs (main.ts; see setupDocs for when it is on). */
+  docs?: boolean
 }
 
 /** Builds and initialises the API. Shared by main.ts and the e2e tests. */
@@ -41,6 +44,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<INestAp
   if (options.trustProxy ?? config.TRUST_PROXY) app.set('trust proxy', true)
   app.use(cookieParser())
   app.useGlobalFilters(new AllExceptionsFilter())
+  if (options.docs) setupDocs(app, config)
   await app.init()
   return app
 }

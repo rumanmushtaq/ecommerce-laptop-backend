@@ -45,6 +45,9 @@ const schema = z.object({
    * shopper, not the proxy. On by itself on Vercel (VERCEL=1); set TRUST_PROXY=true behind another proxy.
    */
   TRUST_PROXY: z.preprocess((v) => v === 'true' || v === '1', z.boolean()),
+  /** Swagger UI at /docs. Open in development; in production only when DOCS_PASSWORD is set, behind basic auth. */
+  DOCS_USER: z.preprocess(emptyToUndefined, z.string().default('admin')),
+  DOCS_PASSWORD: z.preprocess(emptyToUndefined, z.string().min(12, 'DOCS_PASSWORD must be at least 12 characters').optional()),
   /** Sent as the x-revalidate-secret header to WEB_REVALIDATE_URL. */
   REVALIDATE_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
 })

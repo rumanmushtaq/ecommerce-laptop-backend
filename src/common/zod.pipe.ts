@@ -5,7 +5,7 @@ import { validationBody } from './zod-issues'
 
 /** Validates and normalises a request part with a zod schema: `@Body(new ZodPipe(schema))`. */
 export class ZodPipe<T> implements PipeTransform<unknown, T> {
-  constructor(private readonly schema: ZodType<T>) {}
+  constructor(readonly schema: ZodType<T>) {}
 
   transform(value: unknown): T {
     const result = this.schema.safeParse(value)
