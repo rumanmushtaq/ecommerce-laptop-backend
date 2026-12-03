@@ -12,6 +12,12 @@ describe('health, errors and CSRF', () => {
     await app.close()
   })
 
+  it('GET / answers 200 without touching the database (host health checks)', async () => {
+    const res = await request(app.getHttpServer()).get('/')
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ name: 'Noctis API', ok: true, health: '/health' })
+  })
+
   it('GET /health reports the database is reachable', async () => {
     const res = await request(app.getHttpServer()).get('/health')
     expect(res.status).toBe(200)

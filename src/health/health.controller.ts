@@ -16,3 +16,12 @@ export class HealthController {
     return { ok: true, db: true }
   }
 }
+
+/** GET / answers right away (no database) so a host's health check on "/" passes. */
+@Controller()
+export class RootController {
+  @Get()
+  root(): { name: string; ok: true; health: string } {
+    return { name: 'Noctis API', ok: true, health: '/health' }
+  }
+}

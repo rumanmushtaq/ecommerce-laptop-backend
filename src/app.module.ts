@@ -11,7 +11,7 @@ import { CustomersModule } from './customers/customers.module'
 import { DiscountsModule } from './discounts/discounts.module'
 import { ExpensesModule } from './expenses/expenses.module'
 import { throttleBucketOf } from './common/throttle'
-import { HealthController } from './health/health.controller'
+import { HealthController, RootController } from './health/health.controller'
 import { InventoryModule } from './inventory/inventory.module'
 import { MailModule } from './mail/mail.module'
 import { OrdersModule } from './orders/orders.module'
@@ -76,7 +76,7 @@ export class AppModule implements NestModule {
         ReportsModule,
         ContentModule,
       ],
-      controllers: [HealthController],
+      controllers: [RootController, HealthController],
     }
   }
 
