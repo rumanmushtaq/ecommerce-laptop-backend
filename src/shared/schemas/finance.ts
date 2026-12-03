@@ -192,11 +192,11 @@ export interface DiscountCodeDto {
   createdAt: string
 }
 
-/** Same words the checkout promo box uses, e.g. "10% off" or "Rs 5,000 off orders over Rs 50,000" */
+/** Same words the checkout promo box uses, e.g. "10% off" or "Rs 5,000 off orders of Rs 50,000 or more" */
 export function describeDiscount(d: { type: DiscountType; value: number; minSubtotal: number }): string {
   const rs = (paisa: number) => `Rs ${Math.round(paisa / 100).toLocaleString('en-US')}`
   const off = d.type === 'PERCENT' ? `${d.value}% off` : `${rs(d.value)} off`
-  return d.minSubtotal > 0 ? `${off} orders over ${rs(d.minSubtotal)}` : off
+  return d.minSubtotal > 0 ? `${off} orders of ${rs(d.minSubtotal)} or more` : off
 }
 
 // ---------- Dashboard ----------
