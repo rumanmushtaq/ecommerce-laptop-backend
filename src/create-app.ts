@@ -21,6 +21,8 @@ export interface CreateAppOptions {
   trackLimit?: number
   /** Requests per IP per minute on GET /cron/recurring-expenses. Production uses 10 (Vercel calls it once a day). */
   cronLimit?: number
+  /** Take the client IP from X-Forwarded-For. Defaults to TRUST_PROXY (on by itself on Vercel). */
+  trustProxy?: boolean
 }
 
 /** Builds and initialises the API. Shared by main.ts and the e2e tests. */
@@ -36,6 +38,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<INestAp
     logger: config.NODE_ENV === 'test' ? ['error', 'warn'] : ['log', 'error', 'warn'],
   })
   app.disable('x-powered-by')
+  if (options.trustProxy ?? config.TRUST_PROXY) app.set('trust proxy', true)
   app.use(cookieParser())
   app.useGlobalFilters(new AllExceptionsFilter())
   await app.init()

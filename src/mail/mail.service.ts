@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
+import { waitUntil } from '@vercel/functions'
 import nodemailer, { type Transporter } from 'nodemailer'
 import type { AppConfig } from '../config'
 
@@ -65,9 +66,17 @@ export class MailService {
 
   /**
    * Sends one email. Never throws: a failed send is logged, so a mail outage cannot break
-   * sign-up or leak whether an account exists. Callers need not await it.
+   * sign-up or leak whether an account exists. Callers need not await it: on Vercel the send is
+   * registered with waitUntil, so the function stays alive after the response until the email is out
+   * (a no-op everywhere else).
    */
-  async send(message: MailMessage): Promise<void> {
+  send(message: MailMessage): Promise<void> {
+    const sending = this.deliver(message)
+    waitUntil(sending)
+    return sending
+  }
+
+  private async deliver(message: MailMessage): Promise<void> {
     try {
       if (this.settings.mode === 'memory') {
         this.outbox.push(message)

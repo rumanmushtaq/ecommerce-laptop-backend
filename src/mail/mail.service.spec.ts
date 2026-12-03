@@ -1,8 +1,10 @@
 import { Logger } from '@nestjs/common'
+import { waitUntil } from '@vercel/functions'
 import nodemailer from 'nodemailer'
 import { MailService, RESEND_URL, mailSettingsFromConfig } from './mail.service'
 import { escapeHtml, passwordResetEmail, verifyEmailEmail } from './templates'
 
+jest.mock('@vercel/functions', () => ({ waitUntil: jest.fn() }))
 jest.mock('nodemailer', () => ({ __esModule: true, default: { createTransport: jest.fn() } }))
 const createTransport = nodemailer.createTransport as jest.Mock
 
@@ -92,6 +94,13 @@ describe('MailService', () => {
     const mail = new MailService({ mode: 'smtp', smtp: { host: 'h', port: 587, user: 'u', pass: 'p' }, from: 'x' })
     await expect(mail.send(message)).resolves.toBeUndefined()
     expect(errorSpy.mock.calls[0][0]).toContain('535')
+  })
+
+  it('hands every send to waitUntil so Vercel keeps the function alive until the email is out', async () => {
+    const mail = new MailService({ mode: 'memory', from: 'x' })
+    const sending = mail.send(message)
+    expect(waitUntil).toHaveBeenCalledWith(sending)
+    await sending
   })
 
   it('resend: logs a network failure instead of throwing', async () => {

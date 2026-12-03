@@ -73,3 +73,29 @@ describe('login throttle', () => {
     await expectSixthIs429(() => request(app.getHttpServer()).post('/account/reset-password').set(CSRF).send(bad), 400)
   })
 })
+
+describe('client IP behind a proxy', () => {
+  const login = (app: INestApplication, ip: string) =>
+    request(app.getHttpServer()).post('/auth/login').set(CSRF).set('X-Forwarded-For', ip).send({ email: 'nobody@noctis.pk', password: 'wrong-password' })
+
+  it('counts each shopper separately when the proxy is trusted (Vercel)', async () => {
+    const app = await createApp({ trustProxy: true })
+    try {
+      for (let i = 0; i < 5; i++) expect((await login(app, '203.0.113.7')).status).toBe(401)
+      expect((await login(app, '203.0.113.7')).status).toBe(429)
+      expect((await login(app, '198.51.100.9')).status).toBe(401)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('ignores X-Forwarded-For when the proxy is not trusted, so it cannot be used to dodge the limit', async () => {
+    const app = await createApp({ trustProxy: false })
+    try {
+      for (let i = 0; i < 5; i++) expect((await login(app, `203.0.113.${i}`)).status).toBe(401)
+      expect((await login(app, '198.51.100.9')).status).toBe(429)
+    } finally {
+      await app.close()
+    }
+  })
+})

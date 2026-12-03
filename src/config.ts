@@ -40,6 +40,11 @@ const schema = z.object({
   CRON_SECRET: z.preprocess(emptyToUndefined, z.string().min(16, 'CRON_SECRET must be at least 16 characters').optional()),
   /** The website's revalidate hook (POST { tag: 'store' }), called after site content changes. Needs REVALIDATE_SECRET too. */
   WEB_REVALIDATE_URL: z.preprocess(emptyToUndefined, z.url({ protocol: /^https?$/, error: 'WEB_REVALIDATE_URL must be an http(s) URL' }).optional()),
+  /**
+   * Read the shopper's IP from X-Forwarded-For (set by the proxy in front of the API) so rate limits count each
+   * shopper, not the proxy. On by itself on Vercel (VERCEL=1); set TRUST_PROXY=true behind another proxy.
+   */
+  TRUST_PROXY: z.preprocess((v) => v === 'true' || v === '1', z.boolean()),
   /** Sent as the x-revalidate-secret header to WEB_REVALIDATE_URL. */
   REVALIDATE_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
 })
@@ -47,7 +52,8 @@ const schema = z.object({
 export type AppConfig = z.infer<typeof schema>
 
 export function parseConfig(env: NodeJS.ProcessEnv): AppConfig {
-  const result = schema.safeParse(env)
+  const trustProxy = env.TRUST_PROXY || (env.VERCEL === '1' ? 'true' : '')
+  const result = schema.safeParse({ ...env, TRUST_PROXY: trustProxy })
   if (!result.success) {
     const problems = result.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n')
     throw new Error(`Invalid API configuration:\n${problems}`)
