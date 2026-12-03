@@ -404,32 +404,53 @@ export function buildSeedProducts(products: CatalogProduct[]): SeedProduct[] {
   })
 }
 
-// ---------- Expenses and site content ----------
+// ---------- Expenses, discount codes and site content ----------
 
-/** Expense categories, coloured from the ember palette in apps/web/src/app/globals.css. */
+/** Expense categories from docs/money-content-contract.md, coloured from the ember palette in the website's globals.css. */
 export const EXPENSE_CATEGORIES: { name: string; color: string }[] = [
   { name: 'Rent', color: '#ff7a1a' }, // ember
   { name: 'Salaries', color: '#ffb27a' }, // ember-soft
-  { name: 'Shipping', color: '#ff4d1f' }, // plasma
-  { name: 'Ads', color: '#f59e0b' }, // volt
   { name: 'Utilities', color: '#ffb35c' }, // peach
+  { name: 'Marketing', color: '#f59e0b' }, // volt
+  { name: 'Delivery & courier', color: '#ff4d1f' }, // plasma
+  { name: 'Packaging', color: '#e8590c' },
+  { name: 'Software', color: '#7c8cff' },
   { name: 'Other', color: '#a3a3a8' }, // mist
 ]
 
-/** Flat JSON object, assignable to Prisma's InputJsonValue. */
-export type FlatJson = { [key: string]: string | number | boolean | null }
+type SeedPaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'CARD' | 'JAZZCASH' | 'EASYPAISA' | 'OTHER'
 
-/** Hero copy is copied from apps/web/src/components/sections/Hero.tsx. Money in paisa. */
-export const SITE_CONTENT: { key: string; value: FlatJson }[] = [
-  {
-    key: 'hero',
-    value: {
-      eyebrow: 'Studio 16 Graphite Edition — only at Noctis',
-      title: 'Power, sculpted in light.',
-      subtitle:
-        'Hand-picked laptops, desktops and displays from the world’s finest makers — tuned, tested and delivered in 48 hours. Gaming towers, 49″ OLEDs and featherweight ultrabooks, curated for people who notice the details.',
-    },
-  },
-  { key: 'announcement', value: { text: 'The Night Sale — up to 12% off until Sunday midnight', active: true } },
-  { key: 'shipping', value: { flatFee: 50_000, freeOver: 10_000_000 } },
+/**
+ * Sample expenses, added only while the Expense table is empty. `monthsAgo` 0 = the current Karachi month; the day
+ * is clamped to today in the current month so nothing lands in the future. Money in paisa.
+ */
+export const SAMPLE_EXPENSES: {
+  category: string
+  title: string
+  amount: number
+  monthsAgo: number
+  day: number
+  paymentMethod: SeedPaymentMethod
+  vendor?: string
+}[] = [
+  { category: 'Rent', title: 'Shop rent', amount: 150_000_00, monthsAgo: 1, day: 1, paymentMethod: 'BANK_TRANSFER', vendor: 'Gulberg Plaza' },
+  { category: 'Salaries', title: 'Staff salaries', amount: 220_000_00, monthsAgo: 1, day: 28, paymentMethod: 'BANK_TRANSFER' },
+  { category: 'Utilities', title: 'Electricity bill', amount: 38_500_00, monthsAgo: 1, day: 12, paymentMethod: 'JAZZCASH', vendor: 'LESCO' },
+  { category: 'Marketing', title: 'Instagram ads', amount: 25_000_00, monthsAgo: 1, day: 5, paymentMethod: 'CARD', vendor: 'Meta' },
+  { category: 'Delivery & courier', title: 'TCS monthly invoice', amount: 18_750_00, monthsAgo: 1, day: 30, paymentMethod: 'BANK_TRANSFER', vendor: 'TCS' },
+  { category: 'Packaging', title: 'Boxes and bubble wrap', amount: 9_200_00, monthsAgo: 0, day: 2, paymentMethod: 'CASH', vendor: 'Hall Road packers' },
+  { category: 'Software', title: 'Domain and hosting', amount: 6_500_00, monthsAgo: 0, day: 1, paymentMethod: 'CARD' },
+]
+
+/** Monthly expenses that add themselves (added only while the RecurringExpense table is empty). */
+export const SAMPLE_RECURRING: { category: string; title: string; amount: number; dayOfMonth: number; paymentMethod: SeedPaymentMethod }[] = [
+  { category: 'Rent', title: 'Shop rent', amount: 150_000_00, dayOfMonth: 1, paymentMethod: 'BANK_TRANSFER' },
+  { category: 'Salaries', title: 'Staff salaries', amount: 220_000_00, dayOfMonth: 28, paymentMethod: 'BANK_TRANSFER' },
+]
+
+/** Sample discount codes (added only while the DiscountCode table is empty). Money in paisa. */
+export const SAMPLE_DISCOUNTS: { code: string; type: 'PERCENT' | 'FIXED'; value: number; minSubtotal: number; maxUses: number | null }[] = [
+  { code: 'WELCOME5', type: 'PERCENT', value: 5, minSubtotal: 0, maxUses: null },
+  { code: 'NIGHT10K', type: 'FIXED', value: 10_000_00, minSubtotal: 200_000_00, maxUses: 100 },
+  { code: 'STUDENT7', type: 'PERCENT', value: 7, minSubtotal: 100_000_00, maxUses: 500 },
 ]

@@ -1,8 +1,8 @@
 import { HttpException, Injectable } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
 import type { DiscountCode } from '@prisma/client'
-import { z } from 'zod'
-import { formatPKR } from '../shared'
+import type { z } from 'zod'
+import { formatPKR, readContent } from '../shared'
 import type { ApiErrorBody, CheckoutQuote, CheckoutResult, SessionCustomer, checkoutSchema } from '../shared'
 import { ApiException } from '../common/api-exception'
 import { StockService } from '../inventory/stock.service'
@@ -13,13 +13,6 @@ import { BagService, MAX_PER_LINE } from '../store/bag.service'
 export type CheckoutData = z.output<typeof checkoutSchema>
 export type QuoteData = Pick<CheckoutData, 'lines' | 'promoCode'>
 type Client = Prisma.TransactionClient
-
-/** Defaults when SiteContent "shipping" is missing or broken: Rs 500 flat, free over Rs 100,000. */
-export const DEFAULT_SHIPPING = { flatFee: 500_00, freeOver: 100_000_00 }
-const shippingContentSchema = z.object({
-  flatFee: z.number().int().min(0).catch(DEFAULT_SHIPPING.flatFee),
-  freeOver: z.number().int().min(0).catch(DEFAULT_SHIPPING.freeOver),
-})
 
 type PromoCheck = { ok: true; code: DiscountCode; discount: number } | { ok: false; reason: string }
 
@@ -183,10 +176,10 @@ export class CheckoutService {
     }
   }
 
+  /** SiteContent "shipping", or CONTENT_DEFAULTS.shipping (Rs 500, free over Rs 100,000) when missing or broken. */
   private async shipping(client: Client): Promise<{ flatFee: number; freeOver: number }> {
     const row = await client.siteContent.findUnique({ where: { key: 'shipping' } })
-    const parsed = shippingContentSchema.safeParse(row?.value ?? {})
-    return parsed.success ? parsed.data : DEFAULT_SHIPPING
+    return readContent('shipping', row?.value)
   }
 
   private async price(client: Client, input: QuoteData): Promise<Priced> {
@@ -229,7 +222,9 @@ export class CheckoutService {
     const discount = promo?.ok ? promo.discount : 0
     const afterDiscount = subtotal - discount
     const { flatFee, freeOver } = await this.shipping(client)
-    const shippingFee = lines.length === 0 || afterDiscount >= freeOver ? 0 : flatFee
+    // freeOver 0 = never free: every order pays the flat fee
+    const freeDelivery = freeOver > 0 && afterDiscount >= freeOver
+    const shippingFee = lines.length === 0 || freeDelivery ? 0 : flatFee
     return {
       quote: {
         lines,
@@ -238,7 +233,7 @@ export class CheckoutService {
         shippingFee,
         total: afterDiscount + shippingFee,
         promo: promo?.ok ? { code: promo.code.code, description: promoDescription(promo.code) } : null,
-        freeShippingGap: shippingFee > 0 ? freeOver - afterDiscount : 0,
+        freeShippingGap: shippingFee > 0 && freeOver > 0 ? freeOver - afterDiscount : 0,
       },
       shortages,
       promo,

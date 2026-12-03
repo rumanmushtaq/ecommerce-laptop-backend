@@ -19,6 +19,8 @@ export interface CreateAppOptions {
   checkoutLimit?: number
   /** Requests per IP per minute on GET /track and POST /returns. Production uses 20. */
   trackLimit?: number
+  /** Requests per IP per minute on GET /cron/recurring-expenses. Production uses 10 (Vercel calls it once a day). */
+  cronLimit?: number
 }
 
 /** Builds and initialises the API. Shared by main.ts and the e2e tests. */
@@ -28,6 +30,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<INestAp
     bagQuoteLimit: options.bagQuoteLimit ?? 60,
     checkoutLimit: options.checkoutLimit ?? 10,
     trackLimit: options.trackLimit ?? 20,
+    cronLimit: options.cronLimit ?? 10,
   }
   const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(limits), {
     logger: config.NODE_ENV === 'test' ? ['error', 'warn'] : ['log', 'error', 'warn'],

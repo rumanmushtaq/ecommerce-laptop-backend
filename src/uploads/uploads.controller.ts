@@ -2,13 +2,20 @@ import { Body, Controller, Get, HttpCode, Param, Post, Req, Res } from '@nestjs/
 import type { Request, Response } from 'express'
 import multer from 'multer'
 import { z } from 'zod'
+import type { SessionUser } from '../shared'
+import { CurrentUser } from '../auth/current-user.decorator'
 import { AuthAny } from '../auth/roles.decorator'
 import { ApiException } from '../common/api-exception'
 import { ZodPipe } from '../common/zod.pipe'
-import { MAX_UPLOAD_BYTES, UPLOAD_FOLDERS, UploadsService } from './uploads.service'
+import { MAX_UPLOAD_BYTES, UPLOAD_FOLDERS, UploadsService, canUploadTo } from './uploads.service'
 import type { SignResult, UploadFolder } from './uploads.service'
 
-const signSchema = z.object({ folder: z.enum(UPLOAD_FOLDERS, 'Choose categories, brands or products') })
+const FOLDER_MESSAGE = 'Choose categories, brands, products or receipts'
+const signSchema = z.object({ folder: z.enum(UPLOAD_FOLDERS, FOLDER_MESSAGE) })
+
+function assertFolderAllowed(actor: SessionUser, folder: UploadFolder): void {
+  if (!canUploadTo(actor.role, folder)) throw new ApiException(403, 'FORBIDDEN', 'You do not have access to this')
+}
 
 /** One `file` part (max 5 MB) plus small text fields, kept in memory. */
 const parseMultipart = multer({
@@ -34,19 +41,21 @@ export class UploadsController {
 
   @Post('sign')
   @HttpCode(200)
-  @AuthAny('catalog.edit', 'purchasing.manage')
-  sign(@Body(new ZodPipe(signSchema)) body: { folder: UploadFolder }): SignResult {
+  @AuthAny('catalog.edit', 'purchasing.manage', 'expenses.edit')
+  sign(@Body(new ZodPipe(signSchema)) body: { folder: UploadFolder }, @CurrentUser() actor: SessionUser): SignResult {
+    assertFolderAllowed(actor, body.folder)
     return this.uploads.sign(body.folder)
   }
 
   @Post('local')
   @HttpCode(201)
-  @AuthAny('catalog.edit', 'purchasing.manage')
-  async local(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<{ url: string; publicId: string }> {
+  @AuthAny('catalog.edit', 'purchasing.manage', 'expenses.edit')
+  async local(@Req() req: Request, @Res({ passthrough: true }) res: Response, @CurrentUser() actor: SessionUser): Promise<{ url: string; publicId: string }> {
     if (!this.uploads.localEnabled()) throw new ApiException(404, 'NOT_FOUND', 'Not found')
     await readMultipart(req, res)
     const folder = signSchema.safeParse({ folder: (req.body as Record<string, unknown> | undefined)?.folder })
-    if (!folder.success) throw new ApiException(400, 'VALIDATION', 'Please fix the highlighted fields', { folder: 'Choose categories, brands or products' })
+    if (!folder.success) throw new ApiException(400, 'VALIDATION', 'Please fix the highlighted fields', { folder: FOLDER_MESSAGE })
+    assertFolderAllowed(actor, folder.data.folder)
     const file = (req as Request & { file?: { buffer: Buffer } }).file
     if (!file) throw new ApiException(400, 'BAD_FILE', 'Choose an image to upload', { file: 'Choose an image' })
     return this.uploads.saveLocal(folder.data.folder, file.buffer)

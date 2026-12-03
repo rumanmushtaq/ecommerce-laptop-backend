@@ -2,14 +2,27 @@ import { randomBytes } from 'node:crypto'
 import { mkdir, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { Injectable } from '@nestjs/common'
+import { can } from '../shared'
+import type { Permission, Role } from '../shared'
 import { config, isProduction } from '../config'
 import { ApiException } from '../common/api-exception'
 import { cloudinarySignature } from './cloudinary'
 import { MIME_BY_EXT, detectImageType } from './image-type'
 import type { ImageType } from './image-type'
 
-export const UPLOAD_FOLDERS = ['categories', 'brands', 'products'] as const
+export const UPLOAD_FOLDERS = ['categories', 'brands', 'products', 'receipts'] as const
 export type UploadFolder = (typeof UPLOAD_FOLDERS)[number]
+/** Who may upload into a folder: expense receipts need expenses.edit, catalog pictures catalog.edit or purchasing.manage. */
+export const FOLDER_PERMISSIONS: Record<UploadFolder, Permission[]> = {
+  categories: ['catalog.edit', 'purchasing.manage'],
+  brands: ['catalog.edit', 'purchasing.manage'],
+  products: ['catalog.edit', 'purchasing.manage'],
+  receipts: ['expenses.edit'],
+}
+
+export function canUploadTo(role: Role, folder: UploadFolder): boolean {
+  return FOLDER_PERMISSIONS[folder].some((p) => can(role, p))
+}
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
 export type SignResult =

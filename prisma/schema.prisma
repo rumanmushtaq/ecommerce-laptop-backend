@@ -320,6 +320,8 @@ model StockMovement {
 
   @@index([variantId, createdAt])
   @@index([purchaseId])
+  /// Profit & loss: RETURN movements (restocked cost) by month
+  @@index([type, createdAt])
 }
 
 model Supplier {
@@ -438,6 +440,8 @@ model Order {
   @@index([customerId, createdAt])
   @@index([createdAt])
   @@index([paymentStatus, createdAt])
+  /// Profit & loss: orders by the month they were delivered
+  @@index([deliveredAt])
   @@index([total])
   @@index([discountCodeId])
   /// Admin order search (ILIKE '%q%')
@@ -498,6 +502,8 @@ model ReturnRequest {
   @@index([orderId])
   @@index([status, createdAt])
   @@index([createdAt])
+  /// Profit & loss: refunds by the month they were resolved
+  @@index([status, resolvedAt])
 }
 
 model ReturnItem {
@@ -560,6 +566,7 @@ model Expense {
 
   @@index([date])
   @@index([categoryId])
+  @@index([recurringId])
 }
 
 model RecurringExpense {

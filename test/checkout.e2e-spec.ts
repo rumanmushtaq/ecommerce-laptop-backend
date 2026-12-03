@@ -56,6 +56,40 @@ describe('Checkout (cash on delivery)', () => {
       expect(three.body).toMatchObject({ subtotal: 450_000_00, shippingFee: 0, total: 450_000_00, freeShippingGap: 0 })
     })
 
+    it('never makes delivery free when freeOver is 0 (and charges nothing when the fee is 0 too)', async () => {
+      await setShipping(db, 700_00, 0)
+      const big = await quoteReq(app, [{ variantId: v('SCAR-32'), quantity: 2 }])
+      expect(big.body).toMatchObject({ subtotal: 1_200_000_00, shippingFee: 700_00, total: 1_200_700_00, freeShippingGap: 0 })
+      const placed = await placeOrder(app, [{ variantId: v('U27-1'), quantity: 1 }])
+      expect(placed.total).toBe(150_700_00)
+      expect(await db.order.findUniqueOrThrow({ where: { number: placed.number } })).toMatchObject({ shippingFee: 700_00, total: 150_700_00 })
+      await setShipping(db, 0, 0)
+      expect((await quoteReq(app, [{ variantId: v('U27-1'), quantity: 1 }])).body).toMatchObject({ shippingFee: 0, total: 150_000_00, freeShippingGap: 0 })
+    })
+
+    it('reads the fee the admin saved through PUT /content/shipping', async () => {
+      const saved = await f.team.owner.put('/content/shipping').set(CSRF).send({ flatFee: 250_00, freeOver: 200_000_00 })
+      expect(saved.status).toBe(200)
+      expect((await quoteReq(app, [{ variantId: v('U27-1'), quantity: 1 }])).body).toMatchObject({ shippingFee: 250_00, total: 150_250_00, freeShippingGap: 50_000_00 })
+      // Back to the default (Rs 500, free over Rs 100,000)
+      await f.team.owner.delete('/content/shipping').set(CSRF)
+      expect((await quoteReq(app, [{ variantId: v('U27-1'), quantity: 1 }])).body).toMatchObject({ shippingFee: 0, total: 150_000_00 })
+    })
+
+    it.each([
+      ['a negative fee', { flatFee: -1, freeOver: 0 }],
+      ['a string', 'free'],
+      ['a missing field', { flatFee: 0 }],
+      ['fractions', { flatFee: 10.5, freeOver: 0 }],
+    ])('falls back to the default delivery fee when the stored row is broken (%s)', async (_why, value) => {
+      await db.siteContent.create({ data: { key: 'shipping', value } })
+      const low = await quoteReq(app, [{ variantId: v('U27-1'), quantity: 1 }])
+      expect(low.body).toMatchObject({ shippingFee: 0, total: 150_000_00 })
+      await db.variant.update({ where: { id: v('U27-1') }, data: { price: 50_000_00 } })
+      const under = await quoteReq(app, [{ variantId: v('U27-1'), quantity: 1 }])
+      expect(under.body).toMatchObject({ subtotal: 50_000_00, shippingFee: 500_00, total: 50_500_00, freeShippingGap: 50_000_00 })
+    })
+
     it('decides delivery on the subtotal after the discount', async () => {
       await setShipping(db, 500_00, 400_000_00)
       await makePromo(db, { code: 'BIG100K', type: 'FIXED', value: 100_000_00 })

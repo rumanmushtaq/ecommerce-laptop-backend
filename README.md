@@ -17,7 +17,8 @@ cp .env.example .env        # then set JWT_SECRET (32+ random characters) and th
 npm install
 npm run db:up               # Postgres 17 on 127.0.0.1:5442 (databases noctis + noctis_test)
 npm run db:migrate
-npm run db:seed             # categories, the 21 store products, expense categories, owner account
+npm run db:seed             # categories, the 21 store products, expense categories, sample expenses,
+                            # 2 recurring expenses, 3 discount codes (only into empty tables), owner account
 npm run dev                 # http://127.0.0.1:4000
 ```
 
@@ -53,3 +54,8 @@ Full auth contract (bodies, status codes, cookies, email links): `docs/auth-cont
 Resend when `RESEND_API_KEY` is set; without it they (and their links) are written to the console log.
 
 Every POST/PUT/PATCH/DELETE must send the header `x-noctis-csrf: 1`.
+
+Later phases: `docs/catalog-contract.md`, `docs/store-contract.md`, `docs/orders-contract.md` and
+`docs/money-content-contract.md` (expenses, recurring expenses + daily cron, discount codes, dashboard, profit & loss,
+site content). `vercel.json` schedules `GET /cron/recurring-expenses` daily at 06:00 Karachi; set `CRON_SECRET` on
+the project or that route answers 401.

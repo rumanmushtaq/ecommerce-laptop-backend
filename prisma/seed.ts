@@ -10,10 +10,15 @@ import { PrismaClient } from '@prisma/client'
 import argon2 from 'argon2'
 import dotenv from 'dotenv'
 import { products as catalog } from './catalog-snapshot'
+import { CONTENT_KEYS, CONTENT_SCHEMAS } from '../src/shared'
+import { addMonths, dateColumn, daysInMonth, karachiDate } from '../src/common/karachi'
+import { initialLastRunOn } from '../src/expenses/recurring-rule'
 import {
   CATEGORY_TREE,
   EXPENSE_CATEGORIES,
-  SITE_CONTENT,
+  SAMPLE_DISCOUNTS,
+  SAMPLE_EXPENSES,
+  SAMPLE_RECURRING,
   buildAttributes,
   buildBrands,
   buildSeedProducts,
@@ -31,9 +36,22 @@ export interface SeedSummary {
   attributeValues: number
   purchaseMovements: number
   expenseCategories: number
+  expenses: number
+  recurringExpenses: number
+  discountCodes: number
   siteContent: number
   owners: number
-  created: { products: number; variants: number; movements: number; owner: boolean }
+  created: {
+    products: number
+    variants: number
+    movements: number
+    owner: boolean
+    expenses: number
+    recurringExpenses: number
+    discountCodes: number
+    /** Old-format site content rows removed so the website and admin use the defaults */
+    siteContentReset: number
+  }
 }
 
 type Log = (msg: string) => void
@@ -42,7 +60,7 @@ export async function seed(prisma: PrismaClient, log: Log = console.log): Promis
   const source = catalog as unknown as CatalogProduct[]
   const seedProducts = buildSeedProducts(source)
   const attributes = buildAttributes(source)
-  const created = { products: 0, variants: 0, movements: 0, owner: false }
+  const created = { products: 0, variants: 0, movements: 0, owner: false, expenses: 0, recurringExpenses: 0, discountCodes: 0, siteContentReset: 0 }
 
   // ---- Categories and subcategories ----
   const categoryIds = new Map<string, string>()
@@ -167,10 +185,65 @@ export async function seed(prisma: PrismaClient, log: Log = console.log): Promis
   for (const e of EXPENSE_CATEGORIES) {
     await prisma.expenseCategory.upsert({ where: { name: e.name }, create: e, update: {} })
   }
+  const expenseCategoryIds = new Map(
+    (await prisma.expenseCategory.findMany({ where: { name: { in: EXPENSE_CATEGORIES.map((e) => e.name) } } })).map((c) => [c.name, c.id]),
+  )
+
+  // ---- Sample expenses and recurring expenses (only into empty tables, so deleting them sticks) ----
+  const today = karachiDate()
+  const thisMonth = today.slice(0, 7)
+  if ((await prisma.expense.count()) === 0) {
+    for (const e of SAMPLE_EXPENSES) {
+      const month = addMonths(thisMonth, -e.monthsAgo)
+      const lastDay = e.monthsAgo === 0 ? Number(today.slice(8, 10)) : daysInMonth(month)
+      const date = `${month}-${String(Math.min(e.day, lastDay)).padStart(2, '0')}`
+      await prisma.expense.create({
+        data: {
+          categoryId: expenseCategoryIds.get(e.category)!,
+          title: e.title,
+          amount: e.amount,
+          date: dateColumn(date),
+          paymentMethod: e.paymentMethod,
+          vendor: e.vendor ?? null,
+          note: 'Sample expense (seed)',
+        },
+      })
+      created.expenses++
+    }
+  }
+  if ((await prisma.recurringExpense.count()) === 0) {
+    for (const r of SAMPLE_RECURRING) {
+      // Same rule as POST /recurring-expenses: no back-fill when this month's day has already passed
+      const lastRunOn = initialLastRunOn(r.dayOfMonth, today)
+      await prisma.recurringExpense.create({
+        data: {
+          categoryId: expenseCategoryIds.get(r.category)!,
+          title: r.title,
+          amount: r.amount,
+          dayOfMonth: r.dayOfMonth,
+          paymentMethod: r.paymentMethod,
+          lastRunOn: lastRunOn ? dateColumn(lastRunOn) : null,
+        },
+      })
+      created.recurringExpenses++
+    }
+  }
+
+  // ---- Discount codes (only when there are none) ----
+  if ((await prisma.discountCode.count()) === 0) {
+    const result = await prisma.discountCode.createMany({ data: SAMPLE_DISCOUNTS, skipDuplicates: true })
+    created.discountCodes = result.count
+  }
 
   // ---- Site content ----
-  for (const s of SITE_CONTENT) {
-    await prisma.siteContent.upsert({ where: { key: s.key }, create: { key: s.key, value: s.value }, update: {} })
+  // Nothing is written: missing blocks use CONTENT_DEFAULTS. Rows that no longer match their block's schema (the
+  // pre-editor seed wrote other shapes) are removed so the admin shows the defaults; valid rows are never touched.
+  for (const row of await prisma.siteContent.findMany({ where: { key: { in: CONTENT_KEYS } } })) {
+    const schema = CONTENT_SCHEMAS[row.key as (typeof CONTENT_KEYS)[number]]
+    if (!schema.safeParse(row.value).success) {
+      await prisma.siteContent.delete({ where: { key: row.key } })
+      created.siteContentReset++
+    }
   }
 
   // ---- Owner ----
@@ -198,6 +271,9 @@ export async function seed(prisma: PrismaClient, log: Log = console.log): Promis
     attributeValues,
     purchaseMovements,
     expenseCategories,
+    expenses,
+    recurringExpenses,
+    discountCodes,
     siteContent,
     owners,
   ] = await Promise.all([
@@ -211,6 +287,9 @@ export async function seed(prisma: PrismaClient, log: Log = console.log): Promis
     prisma.productAttributeValue.count(),
     prisma.stockMovement.count({ where: { type: 'PURCHASE' } }),
     prisma.expenseCategory.count(),
+    prisma.expense.count(),
+    prisma.recurringExpense.count(),
+    prisma.discountCode.count(),
     prisma.siteContent.count(),
     prisma.user.count({ where: { role: 'OWNER' } }),
   ])
@@ -226,6 +305,9 @@ export async function seed(prisma: PrismaClient, log: Log = console.log): Promis
     attributeValues,
     purchaseMovements,
     expenseCategories,
+    expenses,
+    recurringExpenses,
+    discountCodes,
     siteContent,
     owners,
     created,
@@ -237,7 +319,10 @@ export async function seed(prisma: PrismaClient, log: Log = console.log): Promis
       `  categories ${categories}, subcategories ${subcategories}, attributes ${attributeCount}, brands ${brands}`,
       `  products ${productCount}, variants ${variants}, images ${images}, attribute values ${attributeValues}`,
       `  PURCHASE movements ${purchaseMovements}, expense categories ${expenseCategories}, site content ${siteContent}, owners ${owners}`,
+      `  expenses ${expenses}, recurring expenses ${recurringExpenses}, discount codes ${discountCodes}`,
       `  created this run: ${created.products} products, ${created.variants} variants, ${created.movements} movements, owner ${created.owner ? 'yes' : 'no'}`,
+      `  created this run: ${created.expenses} expenses, ${created.recurringExpenses} recurring, ${created.discountCodes} discount codes; ` +
+        `${created.siteContentReset} old site content rows reset to defaults`,
     ].join('\n'),
   )
   return summary

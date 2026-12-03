@@ -16,7 +16,7 @@ export const STORE_CACHE_CONTROL = 'public, max-age=30, s-maxage=60, stale-while
 
 /** Marks a successful response cacheable (errors such as 404 are not). */
 @Injectable()
-class PublicCache implements NestInterceptor {
+export class PublicCache implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     return next.handle().pipe(tap(() => context.switchToHttp().getResponse<Response>().setHeader('Cache-Control', STORE_CACHE_CONTROL)))
   }

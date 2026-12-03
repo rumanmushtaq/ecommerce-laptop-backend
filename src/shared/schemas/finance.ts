@@ -34,12 +34,14 @@ const hexColor = z
 
 // ---------- Expense categories ----------
 
+const expenseCategoryName = z.string().trim().min(2, 'At least 2 characters').max(60, 'At most 60 characters')
 export const expenseCategorySchema = z.object({
-  name: z.string().trim().min(2, 'At least 2 characters').max(60, 'At most 60 characters'),
+  name: expenseCategoryName,
   color: hexColor.default('#ff7a1a'),
 })
 export type ExpenseCategoryInput = z.input<typeof expenseCategorySchema>
-export const expenseCategoryUpdateSchema = expenseCategorySchema.partial()
+/** Only the fields sent change (no defaults here, so a rename never resets the colour). */
+export const expenseCategoryUpdateSchema = z.object({ name: expenseCategoryName, color: hexColor }).partial()
 
 export interface ExpenseCategoryDto {
   id: string
@@ -100,17 +102,19 @@ export interface ExpensePage {
 
 // ---------- Recurring expenses ----------
 
-export const recurringExpenseSchema = z.object({
+const recurringExpenseFields = {
   categoryId: z.string().min(1, 'Choose a category').max(40),
   title: z.string().trim().min(2, 'At least 2 characters').max(120, 'At most 120 characters'),
   amount: paisaField.min(1, 'Enter an amount'),
   /** 29–31 fall back to the month's last day in short months */
   dayOfMonth: z.number().int().min(1, '1 to 31').max(31, '1 to 31'),
   paymentMethod: z.enum(PAYMENT_METHODS, 'Choose how it is paid'),
-  active: z.boolean().default(true),
-})
+  active: z.boolean(),
+}
+export const recurringExpenseSchema = z.object({ ...recurringExpenseFields, active: recurringExpenseFields.active.default(true) })
 export type RecurringExpenseInput = z.input<typeof recurringExpenseSchema>
-export const recurringExpenseUpdateSchema = recurringExpenseSchema.partial()
+/** Only the fields sent change (no defaults here, so editing the title never re-activates a paused row). */
+export const recurringExpenseUpdateSchema = z.object(recurringExpenseFields).partial()
 
 export interface RecurringExpenseDto {
   id: string

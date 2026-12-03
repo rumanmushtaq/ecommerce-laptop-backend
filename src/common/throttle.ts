@@ -6,7 +6,7 @@ import { Reflector } from '@nestjs/core'
  * Named rate-limit buckets. Every route guarded with `@UseGuards(ThrottlerGuard)` counts against exactly one
  * bucket: 'login' unless the handler says otherwise with `@ThrottleBucket(...)`.
  */
-export type ThrottleBucketName = 'login' | 'bag' | 'checkout' | 'track'
+export type ThrottleBucketName = 'login' | 'bag' | 'checkout' | 'track' | 'cron'
 
 const THROTTLE_BUCKET = 'noctis:throttle-bucket'
 const reflector = new Reflector()

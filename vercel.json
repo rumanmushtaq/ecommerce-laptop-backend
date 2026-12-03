@@ -1,0 +1,3 @@
+{
+  "crons": [{ "path": "/cron/recurring-expenses", "schedule": "0 1 * * *" }]
+}

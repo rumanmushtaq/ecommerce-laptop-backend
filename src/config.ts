@@ -30,6 +30,12 @@ const schema = z.object({
   CLOUDINARY_API_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
   /** Folder for local-mode uploads; defaults to ./uploads next to src/ and dist/. */
   UPLOAD_DIR: z.preprocess(emptyToUndefined, z.string().default(path.resolve(__dirname, '..', 'uploads'))),
+  /** Bearer secret Vercel Cron sends to GET /cron/recurring-expenses. Without it that route always answers 401. */
+  CRON_SECRET: z.preprocess(emptyToUndefined, z.string().min(16, 'CRON_SECRET must be at least 16 characters').optional()),
+  /** The website's revalidate hook (POST { tag: 'store' }), called after site content changes. Needs REVALIDATE_SECRET too. */
+  WEB_REVALIDATE_URL: z.preprocess(emptyToUndefined, z.url({ protocol: /^https?$/, error: 'WEB_REVALIDATE_URL must be an http(s) URL' }).optional()),
+  /** Sent as the x-revalidate-secret header to WEB_REVALIDATE_URL. */
+  REVALIDATE_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
 })
 
 export type AppConfig = z.infer<typeof schema>
