@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
+import nodemailer, { type Transporter } from 'nodemailer'
 import type { AppConfig } from '../config'
 
 export interface MailMessage {
@@ -10,13 +11,15 @@ export interface MailMessage {
 
 /**
  * How mail leaves the API:
+ * - `smtp`: an SMTP server such as Gmail with an app password (SMTP_USER + SMTP_PASS set)
  * - `resend`: POST to Resend's HTTP API (RESEND_API_KEY set)
  * - `console`: log recipient, subject and links (no key, local development)
  * - `memory`: keep messages in `outbox` for the e2e tests (NODE_ENV=test)
  */
 export interface MailSettings {
-  mode: 'resend' | 'console' | 'memory'
+  mode: 'smtp' | 'resend' | 'console' | 'memory'
   apiKey?: string
+  smtp?: { host: string; port: number; user: string; pass: string }
   from: string
 }
 
@@ -24,8 +27,15 @@ export const MAIL_SETTINGS = Symbol('MAIL_SETTINGS')
 export const RESEND_URL = 'https://api.resend.com/emails'
 const OUTBOX_LIMIT = 50
 
-export function mailSettingsFromConfig(c: Pick<AppConfig, 'NODE_ENV' | 'RESEND_API_KEY' | 'MAIL_FROM'>): MailSettings {
+type MailConfig = Pick<AppConfig, 'NODE_ENV' | 'RESEND_API_KEY' | 'MAIL_FROM'> &
+  Partial<Pick<AppConfig, 'SMTP_USER' | 'SMTP_PASS' | 'SMTP_HOST' | 'SMTP_PORT'>>
+
+export function mailSettingsFromConfig(c: MailConfig): MailSettings {
   if (c.NODE_ENV === 'test') return { mode: 'memory', from: c.MAIL_FROM }
+  if (c.SMTP_USER && c.SMTP_PASS) {
+    const smtp = { host: c.SMTP_HOST ?? 'smtp.gmail.com', port: c.SMTP_PORT ?? 465, user: c.SMTP_USER, pass: c.SMTP_PASS }
+    return { mode: 'smtp', smtp, from: c.MAIL_FROM }
+  }
   if (c.RESEND_API_KEY) return { mode: 'resend', apiKey: c.RESEND_API_KEY, from: c.MAIL_FROM }
   return { mode: 'console', from: c.MAIL_FROM }
 }
@@ -35,8 +45,23 @@ export class MailService {
   private readonly logger = new Logger('Mail')
   /** Last messages sent in `memory` mode, oldest first. */
   readonly outbox: MailMessage[] = []
+  private transporter?: Transporter
 
   constructor(@Inject(MAIL_SETTINGS) private readonly settings: MailSettings) {}
+
+  private smtpTransport(): Transporter {
+    const s = this.settings.smtp!
+    this.transporter ??= nodemailer.createTransport({
+      host: s.host,
+      port: s.port,
+      secure: s.port === 465,
+      auth: { user: s.user, pass: s.pass },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
+    })
+    return this.transporter
+  }
 
   /**
    * Sends one email. Never throws: a failed send is logged, so a mail outage cannot break
@@ -51,7 +76,11 @@ export class MailService {
       }
       if (this.settings.mode === 'console') {
         const links = message.text.match(/https?:\/\/\S+/g) ?? []
-        this.logger.log(`[no RESEND_API_KEY] "${message.subject}" to ${message.to}${links.length ? ` → ${links.join(' ')}` : ''}`)
+        this.logger.log(`[no mail provider] "${message.subject}" to ${message.to}${links.length ? ` → ${links.join(' ')}` : ''}`)
+        return
+      }
+      if (this.settings.mode === 'smtp') {
+        await this.smtpTransport().sendMail({ from: this.settings.from, to: message.to, subject: message.subject, html: message.html, text: message.text })
         return
       }
       const res = await fetch(RESEND_URL, {

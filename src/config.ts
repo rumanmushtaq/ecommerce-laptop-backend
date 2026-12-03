@@ -20,6 +20,12 @@ const schema = z.object({
   /** Resend API key. Without it emails are logged to the console instead of sent. */
   RESEND_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
   MAIL_FROM: z.preprocess(emptyToUndefined, z.string().default('Noctis <onboarding@resend.dev>')),
+  /** SMTP login (e.g. a Gmail address + app password). When both are set, mail goes out over SMTP instead of Resend. */
+  SMTP_USER: z.preprocess(emptyToUndefined, z.string().optional()),
+  SMTP_PASS: z.preprocess(emptyToUndefined, z.string().optional()),
+  SMTP_HOST: z.preprocess(emptyToUndefined, z.string().default('smtp.gmail.com')),
+  /** 465 = TLS from the start, 587 = STARTTLS */
+  SMTP_PORT: z.preprocess(emptyToUndefined, z.coerce.number().int().positive().default(465)),
   /** argon2 iterations; lowered only in tests. */
   ARGON_TIME_COST: optionalInt,
   /** argon2 memory in KiB; lowered only in tests. */

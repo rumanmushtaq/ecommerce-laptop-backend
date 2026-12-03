@@ -1,6 +1,10 @@
 import { Logger } from '@nestjs/common'
+import nodemailer from 'nodemailer'
 import { MailService, RESEND_URL, mailSettingsFromConfig } from './mail.service'
 import { escapeHtml, passwordResetEmail, verifyEmailEmail } from './templates'
+
+jest.mock('nodemailer', () => ({ __esModule: true, default: { createTransport: jest.fn() } }))
+const createTransport = nodemailer.createTransport as jest.Mock
 
 const message = { to: 'hina@mail.com', subject: 'Hello', html: '<p>Hi</p>', text: 'Open http://localhost:5188/x?token=abc now' }
 
@@ -13,6 +17,13 @@ describe('mailSettingsFromConfig', () => {
     expect(mailSettingsFromConfig({ NODE_ENV: 'production', RESEND_API_KEY: 're_x', MAIL_FROM: from })).toEqual({ mode: 'resend', apiKey: 're_x', from })
     expect(mailSettingsFromConfig({ NODE_ENV: 'development', RESEND_API_KEY: undefined, MAIL_FROM: from }).mode).toBe('console')
   })
+  it('prefers SMTP when a login is set, with Gmail defaults', () => {
+    expect(
+      mailSettingsFromConfig({ NODE_ENV: 'production', RESEND_API_KEY: 're_x', MAIL_FROM: from, SMTP_USER: 'shop@gmail.com', SMTP_PASS: 'app-pass' }),
+    ).toEqual({ mode: 'smtp', smtp: { host: 'smtp.gmail.com', port: 465, user: 'shop@gmail.com', pass: 'app-pass' }, from })
+    expect(mailSettingsFromConfig({ NODE_ENV: 'production', RESEND_API_KEY: undefined, MAIL_FROM: from, SMTP_USER: 'shop@gmail.com' }).mode).toBe('console')
+    expect(mailSettingsFromConfig({ NODE_ENV: 'test', RESEND_API_KEY: undefined, MAIL_FROM: from, SMTP_USER: 'a', SMTP_PASS: 'b' }).mode).toBe('memory')
+  })
 })
 
 describe('MailService', () => {
@@ -21,6 +32,7 @@ describe('MailService', () => {
   let logSpy: jest.SpyInstance
 
   beforeEach(() => {
+    createTransport.mockReset()
     fetchSpy = jest.spyOn(globalThis, 'fetch')
     errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
     logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
@@ -60,6 +72,26 @@ describe('MailService', () => {
     fetchSpy.mockResolvedValue(new Response('{"message":"invalid from"}', { status: 422 }))
     await expect(new MailService({ mode: 'resend', apiKey: 'k', from: 'x' }).send(message)).resolves.toBeUndefined()
     expect(errorSpy.mock.calls[0][0]).toContain('422')
+  })
+
+  it('smtp: sends through one reused transport with TLS on port 465', async () => {
+    const sendMail = jest.fn().mockResolvedValue({ messageId: '1' })
+    createTransport.mockReturnValue({ sendMail })
+    const mail = new MailService({ mode: 'smtp', smtp: { host: 'smtp.gmail.com', port: 465, user: 'shop@gmail.com', pass: 'p' }, from: 'Noctis <shop@gmail.com>' })
+    await mail.send(message)
+    await mail.send(message)
+    expect(createTransport).toHaveBeenCalledTimes(1)
+    expect(createTransport.mock.calls[0][0]).toMatchObject({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: 'shop@gmail.com', pass: 'p' } })
+    expect(sendMail).toHaveBeenCalledWith({ from: 'Noctis <shop@gmail.com>', to: 'hina@mail.com', subject: 'Hello', html: '<p>Hi</p>', text: message.text })
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(errorSpy).not.toHaveBeenCalled()
+  })
+
+  it('smtp: logs a refused login instead of throwing', async () => {
+    createTransport.mockReturnValue({ sendMail: jest.fn().mockRejectedValue(new Error('535-5.7.8 Username and Password not accepted')) })
+    const mail = new MailService({ mode: 'smtp', smtp: { host: 'h', port: 587, user: 'u', pass: 'p' }, from: 'x' })
+    await expect(mail.send(message)).resolves.toBeUndefined()
+    expect(errorSpy.mock.calls[0][0]).toContain('535')
   })
 
   it('resend: logs a network failure instead of throwing', async () => {

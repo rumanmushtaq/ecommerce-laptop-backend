@@ -10,7 +10,7 @@ import { MAIL_SETTINGS, MailService, mailSettingsFromConfig } from './mail.servi
       useFactory: () => {
         const settings = mailSettingsFromConfig(config)
         if (isProduction && settings.mode === 'console') {
-          new Logger('Mail').warn('RESEND_API_KEY is not set: emails (with their links) are only written to this log')
+          new Logger('Mail').warn('Neither SMTP_USER/SMTP_PASS nor RESEND_API_KEY is set: emails (with their links) are only written to this log')
         }
         return settings
       },

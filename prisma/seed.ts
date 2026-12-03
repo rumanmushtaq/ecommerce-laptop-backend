@@ -178,7 +178,8 @@ export async function seed(prisma: PrismaClient, log: Log = console.log): Promis
         })
         created.movements++
       }
-    })
+      // A far-away hosted database (Neon) needs more than the 5 s default for one product's rows
+    }, { maxWait: 20_000, timeout: 120_000 })
   }
 
   // ---- Expense categories ----
@@ -190,9 +191,11 @@ export async function seed(prisma: PrismaClient, log: Log = console.log): Promis
   )
 
   // ---- Sample expenses and recurring expenses (only into empty tables, so deleting them sticks) ----
+  // SEED_SAMPLE_DATA=false (live database) skips the sample expenses, recurring expenses and discount codes.
+  const samples = process.env.SEED_SAMPLE_DATA !== 'false'
   const today = karachiDate()
   const thisMonth = today.slice(0, 7)
-  if ((await prisma.expense.count()) === 0) {
+  if (samples && (await prisma.expense.count()) === 0) {
     for (const e of SAMPLE_EXPENSES) {
       const month = addMonths(thisMonth, -e.monthsAgo)
       const lastDay = e.monthsAgo === 0 ? Number(today.slice(8, 10)) : daysInMonth(month)
@@ -211,7 +214,7 @@ export async function seed(prisma: PrismaClient, log: Log = console.log): Promis
       created.expenses++
     }
   }
-  if ((await prisma.recurringExpense.count()) === 0) {
+  if (samples && (await prisma.recurringExpense.count()) === 0) {
     for (const r of SAMPLE_RECURRING) {
       // Same rule as POST /recurring-expenses: no back-fill when this month's day has already passed
       const lastRunOn = initialLastRunOn(r.dayOfMonth, today)
@@ -230,7 +233,7 @@ export async function seed(prisma: PrismaClient, log: Log = console.log): Promis
   }
 
   // ---- Discount codes (only when there are none) ----
-  if ((await prisma.discountCode.count()) === 0) {
+  if (samples && (await prisma.discountCode.count()) === 0) {
     const result = await prisma.discountCode.createMany({ data: SAMPLE_DISCOUNTS, skipDuplicates: true })
     created.discountCodes = result.count
   }
