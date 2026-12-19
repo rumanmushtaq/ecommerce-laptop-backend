@@ -84,7 +84,7 @@ export const CONTENT_DEFAULTS: SiteContentMap = {
     messages: [
       { text: 'The Night Sale — up to 12% off until Sunday midnight', target: 'offers' },
       { text: 'Free 48h express delivery on orders over Rs 100,000', target: 'why' },
-      { text: '0% APR for 12 months on every laptop', target: 'products' },
+      { text: 'Cash on delivery across Pakistan: pay the rider when it arrives', target: 'products' },
       { text: 'Trade in your old laptop for up to Rs 207,200 credit', target: 'offers' },
     ],
   },
