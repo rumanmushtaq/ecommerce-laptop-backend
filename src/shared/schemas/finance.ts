@@ -124,7 +124,10 @@ export interface RecurringExpenseDto {
   paymentMethod: PaymentMethod
   active: boolean
   category: { id: string; name: string; color: string }
+  /** The month this rule last counted as done. A rule made after its day counts as done without adding anything. */
   lastRunOn: string | null
+  /** Date of the last expense this rule actually added (null when it never added one) */
+  lastAddedOn: string | null
   /** Next date the expense will be added (null when inactive) */
   nextRunOn: string | null
   createdAt: string
