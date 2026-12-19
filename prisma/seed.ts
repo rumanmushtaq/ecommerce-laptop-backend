@@ -3,7 +3,7 @@
  * are missing, so a second run changes nothing and never overwrites admin edits
  * (including the owner's password).
  *
- *   npm run seed -w @noctis/db
+ *   npm run db:seed
  */
 import path from 'node:path'
 import { PrismaClient } from '@prisma/client'
