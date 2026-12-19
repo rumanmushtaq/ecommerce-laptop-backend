@@ -18,6 +18,17 @@ describe('health, errors and CSRF', () => {
     expect(res.body).toEqual({ name: 'Noctis API', ok: true, health: '/health' })
   })
 
+  it('sends security headers: no framing, no sniffing, no referrer, and a CSP that allows nothing', async () => {
+    for (const path of ['/', '/health', '/nope']) {
+      const res = await request(app.getHttpServer()).get(path)
+      expect(res.headers['x-frame-options']).toBe('DENY')
+      expect(res.headers['x-content-type-options']).toBe('nosniff')
+      expect(res.headers['referrer-policy']).toBe('no-referrer')
+      expect(res.headers['content-security-policy']).toBe("default-src 'none'; frame-ancestors 'none'")
+      expect(res.headers['x-powered-by']).toBeUndefined()
+    }
+  })
+
   it('GET /health reports the database is reachable', async () => {
     const res = await request(app.getHttpServer()).get('/health')
     expect(res.status).toBe(200)

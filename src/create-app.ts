@@ -7,6 +7,7 @@ import { config } from './config'
 import { AppModule } from './app.module'
 import { setupDocs } from './docs/swagger'
 import { AllExceptionsFilter } from './common/http-exception.filter'
+import { securityHeaders } from './common/security-headers'
 
 export interface CreateAppOptions {
   /**
@@ -41,6 +42,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<INestAp
     logger: config.NODE_ENV === 'test' ? ['error', 'warn'] : ['log', 'error', 'warn'],
   })
   app.disable('x-powered-by')
+  app.use(securityHeaders(config.NODE_ENV === 'production'))
   if (options.trustProxy ?? config.TRUST_PROXY) app.set('trust proxy', true)
   app.use(cookieParser())
   app.useGlobalFilters(new AllExceptionsFilter())
