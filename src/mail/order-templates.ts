@@ -16,7 +16,7 @@ export interface OrderEmailData {
   number: string
   /** Name on the order (shipping name) */
   name: string
-  /** `${WEB_ORIGIN}/track?number=…&phone=…` */
+  /** `${WEB_ORIGIN}/track?number=…#phone=…` */
   trackUrl: string
   items: OrderEmailItem[]
   subtotal: number

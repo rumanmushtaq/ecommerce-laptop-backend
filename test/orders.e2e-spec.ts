@@ -128,7 +128,7 @@ describe('Admin orders', () => {
         `Order ${number} delivered`,
       ])
       const shipMail = outbox(app).find((m) => m.subject.includes('has shipped'))!
-      for (const part of ['Leopards', 'LP-55102', `/track?number=${number}&phone=%2B923001234567`]) {
+      for (const part of ['Leopards', 'LP-55102', `/track?number=${number}#phone=%2B923001234567`]) {
         expect(shipMail.text).toContain(part)
         expect(shipMail.html).toContain(part.replace(/&/g, '&amp;'))
       }

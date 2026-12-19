@@ -12,9 +12,18 @@ export const LIVE_RETURN_STATUSES: ReturnStatus[] = ['REQUESTED', 'APPROVED', 'R
 /** Same answer whether the number or the phone is wrong, so the endpoint never confirms that an order exists. */
 export const orderNotFound = () => new ApiException(404, 'NOT_FOUND', 'We could not find an order with that number and phone')
 
-/** Shopper-facing link that opens the order without signing in. */
+/**
+ * The path that opens an order without signing in. The phone rides in the #fragment, which browsers never
+ * send to a server, so it stays out of access logs, Referer headers and analytics; the page reads it and
+ * then removes it from the address bar.
+ */
+export function trackPath(number: string, phone: string): string {
+  return `/track?${new URLSearchParams({ number }).toString()}#${new URLSearchParams({ phone }).toString()}`
+}
+
+/** Shopper-facing link that opens the order without signing in (see trackPath). */
 export function trackUrl(number: string, phone: string): string {
-  return `${config.WEB_ORIGIN}/track?${new URLSearchParams({ number, phone }).toString()}`
+  return `${config.WEB_ORIGIN}${trackPath(number, phone)}`
 }
 
 /** "House 12, Street 4, DHA Phase 5" → "House 12, Street …": enough to recognise, not enough to find the door. */
