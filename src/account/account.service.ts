@@ -55,7 +55,9 @@ export class AccountService {
 
   /**
    * Creates an account and signs it in. A guest who checked out before (same phone, no password)
-   * has that row claimed, so the id and order history carry over.
+   * has that row claimed, so the id carries over. Knowing a phone number proves nothing, so the guest's
+   * earlier orders show in the account only after the shopper verifies an email matching those orders
+   * (see TrackingService.shopperOrders and `registeredAt`).
    */
   async register(input: CustomerRegisterInput): Promise<{ customer: SessionCustomer; tokens: IssuedTokens }> {
     const [byPhone, byEmail] = await Promise.all([
@@ -69,7 +71,8 @@ export class AccountService {
     if (fields.phone) throw new ApiException(409, 'PHONE_TAKEN', PHONE_TAKEN, fields)
 
     const passwordHash = await hashPassword(input.password)
-    const data = { name: input.name, email: input.email, passwordHash, emailVerifiedAt: null, lastLoginAt: new Date() }
+    const now = new Date()
+    const data = { name: input.name, email: input.email, passwordHash, emailVerifiedAt: null, lastLoginAt: now, registeredAt: now }
     let row: Customer
     try {
       row = await this.db.$transaction(async (tx) => {
