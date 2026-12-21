@@ -11,7 +11,11 @@ import { dueDateIn, initialLastRunOn, isDue, nextRunOn } from './recurring-rule'
 type RecurringData = z.output<typeof recurringExpenseSchema>
 type RecurringPatch = z.output<typeof recurringExpenseUpdateSchema>
 
-const recurringInclude = { category: { select: { id: true, name: true, color: true } } } satisfies Prisma.RecurringExpenseInclude
+const recurringInclude = {
+  category: { select: { id: true, name: true, color: true } },
+  // The newest expense this rule added: "Last added" shows it, not lastRunOn (which a new rule gets without adding anything)
+  expenses: { orderBy: [{ date: 'desc' }, { id: 'desc' }], take: 1, select: { date: true } },
+} satisfies Prisma.RecurringExpenseInclude
 type RecurringRow = Prisma.RecurringExpenseGetPayload<{ include: typeof recurringInclude }>
 
 export const AUTO_NOTE = 'Added automatically'
@@ -27,6 +31,7 @@ function toDto(r: RecurringRow, today: string): RecurringExpenseDto {
     active: r.active,
     category: r.category,
     lastRunOn,
+    lastAddedOn: r.expenses[0] ? fromDateColumn(r.expenses[0].date) : null,
     nextRunOn: nextRunOn({ active: r.active, dayOfMonth: r.dayOfMonth, lastRunOn }, today),
     createdAt: r.createdAt.toISOString(),
   }

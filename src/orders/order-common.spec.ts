@@ -41,7 +41,7 @@ describe('order helpers', () => {
   it('uses Pakistan days for date filters and builds the tracking link', () => {
     expect(pktDayStart('2026-11-02').toISOString()).toBe('2026-11-01T19:00:00.000Z')
     expect(pktDayStart('2026-11-02', 1).toISOString()).toBe('2026-11-02T19:00:00.000Z')
-    expect(trackUrl('NX-10001', '+923001234567')).toBe('http://localhost:5188/track?number=NX-10001&phone=%2B923001234567')
+    expect(trackUrl('NX-10001', '+923001234567')).toBe('http://localhost:5188/track?number=NX-10001#phone=%2B923001234567')
   })
 })
 

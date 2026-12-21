@@ -7,6 +7,7 @@ import type { ApiErrorBody, CheckoutQuote, CheckoutResult, SessionCustomer, chec
 import { ApiException } from '../common/api-exception'
 import { StockService } from '../inventory/stock.service'
 import { OrderMailer } from '../orders/order-mailer'
+import { trackPath } from '../orders/order-common'
 import { PrismaService } from '../prisma/prisma.service'
 import { BagService, MAX_PER_LINE } from '../store/bag.service'
 
@@ -152,7 +153,7 @@ export class CheckoutService {
     return {
       number: created.number,
       total: created.total,
-      trackUrl: `/track?${new URLSearchParams({ number: created.number, phone: input.phone }).toString()}`,
+      trackUrl: trackPath(created.number, input.phone),
     }
   }
 

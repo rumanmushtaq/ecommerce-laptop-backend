@@ -15,7 +15,14 @@ const schema = z.object({
     .min(32, 'JWT_SECRET must be at least 32 characters'),
   NODE_ENV: z.preprocess(emptyToUndefined, z.enum(['development', 'test', 'production']).default('development')),
   PORT: z.preprocess(emptyToUndefined, z.coerce.number().int().positive().default(4000)),
-  ADMIN_ORIGIN: z.preprocess(emptyToUndefined, z.string().default('http://localhost:5190')),
+  /**
+   * Interface to listen on. Defaults to 127.0.0.1 in development and test, so the API (and its open /docs) is not
+   * reachable from the local network; 0.0.0.0 in production, where the host's proxy and health check come from
+   * outside the container.
+   */
+  HOST: z.preprocess(emptyToUndefined, z.string().optional()),
+  /** The admin panel (npm run dev there serves on 5200); password-reset links point here. */
+  ADMIN_ORIGIN: z.preprocess(emptyToUndefined, z.string().default('http://localhost:5200')),
   WEB_ORIGIN: z.preprocess(emptyToUndefined, z.string().default('http://localhost:5188')),
   /** Resend API key. Without it emails are logged to the console instead of sent. */
   RESEND_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),

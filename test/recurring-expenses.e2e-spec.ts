@@ -70,7 +70,8 @@ describe('Recurring expenses and the cron', () => {
       freezeTime(FEB_28)
       const res = await team.accountant.post('/recurring-expenses').set(CSRF).send(body({ dayOfMonth: 31 }))
       expect(res.status).toBe(201)
-      expect(res.body).toMatchObject({ dayOfMonth: 31, lastRunOn: '2026-02-28', nextRunOn: '2026-03-31', active: true })
+      // Counts as done this month, but nothing was added: "Last added" stays empty
+      expect(res.body).toMatchObject({ dayOfMonth: 31, lastRunOn: '2026-02-28', lastAddedOn: null, nextRunOn: '2026-03-31', active: true })
       expect((await runNow()).body).toEqual({ created: [] })
     })
 
@@ -99,6 +100,7 @@ describe('Recurring expenses and the cron', () => {
         active: false,
         category: { id: rent, name: 'Rent', color: '#ff7a1a' },
         lastRunOn: '2026-03-10',
+        lastAddedOn: null,
         nextRunOn: null,
         createdAt: expect.any(String),
       })
@@ -184,6 +186,9 @@ describe('Recurring expenses and the cron', () => {
         date: day('2026-02-28'),
       })
       expect((await db.recurringExpense.findUniqueOrThrow({ where: { id: day31.id } })).lastRunOn).toEqual(day('2026-02-28'))
+      // "Last added" is the date of the expense really added (due day), and empty for rules that added nothing
+      const listed = new Map(((await team.accountant.get('/recurring-expenses')).body.items as RecurringExpenseDto[]).map((r) => [r.title, r.lastAddedOn]))
+      expect(Object.fromEntries(listed)).toEqual({ Salaries: '2026-02-28', Electricity: '2026-02-15', Rent: null, Paused: null })
       const audits = await db.auditLog.findMany({ where: { action: 'expense.create' } })
       expect(audits).toHaveLength(2)
       expect(audits.every((a) => a.userId === team.ids.accountant && (a.data as { source: string }).source === 'run')).toBe(true)

@@ -109,7 +109,7 @@ export interface CheckoutQuote {
 export interface CheckoutResult {
   number: string
   total: number
-  /** /track?number=…&phone=… — the shopper can open it without signing in */
+  /** /track?number=…#phone=… — the shopper can open it without signing in (the phone stays in the #fragment) */
   trackUrl: string
 }
 

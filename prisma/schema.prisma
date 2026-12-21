@@ -378,6 +378,9 @@ model Customer {
   lastLoginAt     DateTime?
   /// Access tokens issued before this moment are rejected (password reset / change)
   passwordChangedAt DateTime?
+  /// When this row became an account. Orders from before it (placed as a guest with this phone) show in the
+  /// account only once the shopper has verified an email that matches the order's email.
+  registeredAt    DateTime?
   createdAt       DateTime               @default(now())
   updatedAt       DateTime               @updatedAt
   orders          Order[]

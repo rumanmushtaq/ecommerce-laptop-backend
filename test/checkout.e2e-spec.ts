@@ -160,7 +160,7 @@ describe('Checkout (cash on delivery)', () => {
         { variantId: v('U27-1'), quantity: 1 },
       ]
       const placed = await placeOrder(app, lines, { address: { note: 'Call before coming', postalCode: '54000' } })
-      expect(placed).toMatchObject({ number: 'NX-10001', total: 1_350_000_00, trackUrl: `/track?number=NX-10001&phone=${encodeURIComponent(PHONE)}` })
+      expect(placed).toMatchObject({ number: 'NX-10001', total: 1_350_000_00, trackUrl: `/track?number=NX-10001#phone=${encodeURIComponent(PHONE)}` })
 
       expect(await stockOf(db, v('SCAR-32'))).toBe(8)
       expect(await stockOf(db, v('U27-1'))).toBe(11)
@@ -195,7 +195,7 @@ describe('Checkout (cash on delivery)', () => {
 
       const mail = outbox(app).find((m) => m.to === 'hina.k@mail.com')!
       expect(mail.subject).toContain('NX-10001')
-      const link = `http://localhost:5188/track?number=NX-10001&phone=%2B923001234567`
+      const link = `http://localhost:5188/track?number=NX-10001#phone=%2B923001234567`
       expect(mail.text).toContain(link)
       expect(mail.html).toContain(link.replace(/&/g, '&amp;'))
       expect(mail.text).toContain('Strix Scar 16')

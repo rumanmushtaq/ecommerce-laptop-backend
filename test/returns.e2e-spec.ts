@@ -148,8 +148,8 @@ describe('Returns and refunds', () => {
       `Refund sent for order ${number}`,
     ])
     for (const m of mails) {
-      expect(m.text).toContain(`http://localhost:5188/track?number=${number}&phone=%2B923001234567`)
-      expect(m.html).toContain(`http://localhost:5188/track?number=${number}&amp;phone=%2B923001234567`)
+      expect(m.text).toContain(`http://localhost:5188/track?number=${number}#phone=%2B923001234567`)
+      expect(m.html).toContain(`http://localhost:5188/track?number=${number}#phone=%2B923001234567`)
     }
     expect(mails[4].text).toContain('Courier will pick up on Monday')
     expect(mails[6].text).toContain('Rs 650,000')

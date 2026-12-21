@@ -39,7 +39,9 @@ Links: `${WEB_ORIGIN}/account/reset-password?token=…` (30 minutes) and
 `${WEB_ORIGIN}/account/verify-email?token=…` (48 hours).
 
 A guest who checked out before (a `Customer` row with that phone and no password) can register with the same
-phone: the account claims that row and its order history.
+phone: the account claims that row. A phone number alone proves nothing, so `/account/orders` shows the orders
+placed before sign-up (`Customer.registeredAt`) only once the shopper has verified an email that matches the
+order's email. Orders placed after sign-up show at once. The guest can always track any order by number + phone.
 
 ## Email
 
