@@ -29,6 +29,17 @@ npm test                    # unit tests
 npm run test:e2e            # API tests against the noctis_test database
 ```
 
+## Deploy
+
+- **Build command:** `npm ci && npm run build`
+- **Start command:** `npm run start:prod`. It applies new database migrations, then starts the API. If you start it with
+  `npm start` instead, run `npm run db:deploy` against the live database before each deploy, or requests that use a
+  new column answer 500.
+- **Required variables:** `DATABASE_URL`, `DIRECT_URL` (Neon's address without `-pooler`, used by migrations),
+  `JWT_SECRET` (32+ characters), `NODE_ENV=production`, `WEB_ORIGIN`, `ADMIN_ORIGIN`. Leave `HOST` unset.
+- **Behind a proxy other than Vercel:** `TRUST_PROXY=true`, so rate limits count each shopper.
+- **Health check path:** `/` (no database) or `/health` (also checks the database).
+
 ## Shared code
 
 `src/shared` (roles, permissions, money helpers, zod schemas) is the same folder as `src/shared` in the
