@@ -14,3 +14,11 @@ describe('parseConfig TRUST_PROXY', () => {
     expect(parseConfig({ ...base, TRUST_PROXY: 'false', VERCEL: '1' }).TRUST_PROXY).toBe(false)
   })
 })
+
+describe('parseConfig HOST', () => {
+  it('listens on every interface unless told otherwise, also when the host sets no NODE_ENV', () => {
+    expect(parseConfig({ ...base, NODE_ENV: undefined }).HOST).toBe('0.0.0.0')
+    expect(parseConfig({ ...base, NODE_ENV: 'production', HOST: '' }).HOST).toBe('0.0.0.0')
+    expect(parseConfig({ ...base, HOST: '127.0.0.1' }).HOST).toBe('127.0.0.1')
+  })
+})

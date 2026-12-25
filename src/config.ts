@@ -16,11 +16,11 @@ const schema = z.object({
   NODE_ENV: z.preprocess(emptyToUndefined, z.enum(['development', 'test', 'production']).default('development')),
   PORT: z.preprocess(emptyToUndefined, z.coerce.number().int().positive().default(4000)),
   /**
-   * Interface to listen on. Defaults to 127.0.0.1 in development and test, so the API (and its open /docs) is not
-   * reachable from the local network; 0.0.0.0 in production, where the host's proxy and health check come from
-   * outside the container.
+   * Interface to listen on. Defaults to 0.0.0.0, whatever NODE_ENV says: a host's proxy and health check come from
+   * outside the container, and not every host sets NODE_ENV. The local .env sets 127.0.0.1 (see .env.example), so
+   * nobody on the same Wi-Fi reaches a developer's API or its open /docs.
    */
-  HOST: z.preprocess(emptyToUndefined, z.string().optional()),
+  HOST: z.preprocess(emptyToUndefined, z.string().default('0.0.0.0')),
   /** The admin panel (npm run dev there serves on 5200); password-reset links point here. */
   ADMIN_ORIGIN: z.preprocess(emptyToUndefined, z.string().default('http://localhost:5200')),
   WEB_ORIGIN: z.preprocess(emptyToUndefined, z.string().default('http://localhost:5188')),
