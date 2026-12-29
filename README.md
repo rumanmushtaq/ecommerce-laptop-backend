@@ -19,6 +19,7 @@ npm run db:up               # Postgres 17 on 127.0.0.1:5442 (databases noctis + 
 npm run db:migrate
 npm run db:seed             # categories, the 21 store products, expense categories, sample expenses,
                             # 2 recurring expenses, 3 discount codes (only into empty tables), owner account
+npm run db:import-products  # optional: the 908 products of prisma/product-sheet.json (adds only missing ones)
 npm run dev                 # http://127.0.0.1:4000
 ```
 
@@ -37,6 +38,9 @@ npm run test:e2e            # API tests against the noctis_test database
   new column answer 500.
 - **Required variables:** `DATABASE_URL`, `DIRECT_URL` (Neon's address without `-pooler`, used by migrations),
   `JWT_SECRET` (32+ characters), `NODE_ENV=production`, `WEB_ORIGIN`, `ADMIN_ORIGIN`. Leave `HOST` unset.
+- **Product sheet:** `DATABASE_URL='<live url>' npm run db:import-products` once, after the migrations. Products are
+  matched by SKU, so running it again never overwrites admin edits. Items without a price or photo, or that need a check
+  before sale (`hold` in the JSON), arrive as drafts. "In Stock" items start at a stock of 10: set real numbers in the admin.
 - **Behind a proxy other than Vercel:** `TRUST_PROXY=true`, so rate limits count each shopper.
 - **Health check path:** `/` (no database) or `/health` (also checks the database).
 

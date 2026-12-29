@@ -15,6 +15,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "db:import-products": "tsx prisma/import-products.ts",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate"
   },
