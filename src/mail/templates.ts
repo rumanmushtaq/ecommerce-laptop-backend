@@ -28,9 +28,9 @@ export function emailLayout(title: string, rows: string): string {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0b0b0f;padding:32px 16px">
     <tr><td align="center">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#15151c;border:1px solid #26262f;border-radius:12px">
-        <tr><td style="padding:28px 32px 0;font-size:20px;font-weight:bold;letter-spacing:4px;color:#ff7a1a">NOCTIS</td></tr>
+        <tr><td style="padding:28px 32px 0;font-size:20px;font-weight:bold;letter-spacing:2px;color:#f0b429">ELITE IT TRADERS</td></tr>
 ${rows}
-        <tr><td style="padding:24px 32px 28px;font-size:12px;color:#5f5d68">Noctis · Premium laptops, Pakistan</td></tr>
+        <tr><td style="padding:24px 32px 28px;font-size:12px;color:#5f5d68">Elite IT Traders · Premium laptops, Pakistan</td></tr>
       </table>
     </td></tr>
   </table>
@@ -60,13 +60,13 @@ ${buttonRow(e.buttonLabel, e.url)}
           <p style="margin:0;word-break:break-all">Button not working? Paste this link into your browser:<br><a href="${url}" style="color:#ff7a1a">${url}</a></p>
         </td></tr>`,
   )
-  const text = `Hi ${e.greetingName},\n\n${e.intro}\n\n${e.buttonLabel}: ${e.url}\n\n${e.outro}\n\nNoctis`
+  const text = `Hi ${e.greetingName},\n\n${e.intro}\n\n${e.buttonLabel}: ${e.url}\n\n${e.outro}\n\nElite IT Traders`
   return { subject: e.subject, html, text }
 }
 
 export function passwordResetEmail(name: string, url: string): RenderedEmail {
   return actionEmail({
-    subject: 'Reset your Noctis password',
+    subject: 'Reset your Elite IT Traders password',
     greetingName: name,
     intro: 'We received a request to reset your password. The link below works once and expires in 30 minutes.',
     buttonLabel: 'Reset password',
@@ -77,11 +77,11 @@ export function passwordResetEmail(name: string, url: string): RenderedEmail {
 
 export function verifyEmailEmail(name: string, url: string): RenderedEmail {
   return actionEmail({
-    subject: 'Confirm your email for Noctis',
+    subject: 'Confirm your email for Elite IT Traders',
     greetingName: name,
-    intro: 'Welcome to Noctis! Please confirm your email address. The link below expires in 48 hours.',
+    intro: 'Welcome to Elite IT Traders! Please confirm your email address. The link below expires in 48 hours.',
     buttonLabel: 'Confirm email',
     url,
-    outro: 'If you did not create a Noctis account, you can ignore this email.',
+    outro: 'If you did not create a Elite IT Traders account, you can ignore this email.',
   })
 }

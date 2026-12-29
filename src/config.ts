@@ -26,7 +26,7 @@ const schema = z.object({
   WEB_ORIGIN: z.preprocess(emptyToUndefined, z.string().default('http://localhost:5188')),
   /** Resend API key. Without it emails are logged to the console instead of sent. */
   RESEND_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
-  MAIL_FROM: z.preprocess(emptyToUndefined, z.string().default('Noctis <onboarding@resend.dev>')),
+  MAIL_FROM: z.preprocess(emptyToUndefined, z.string().default('Elite IT Traders <onboarding@resend.dev>')),
   /** SMTP login (e.g. a Gmail address + app password). When both are set, mail goes out over SMTP instead of Resend. */
   SMTP_USER: z.preprocess(emptyToUndefined, z.string().optional()),
   SMTP_PASS: z.preprocess(emptyToUndefined, z.string().optional()),

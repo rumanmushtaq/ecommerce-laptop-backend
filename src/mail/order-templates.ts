@@ -96,11 +96,11 @@ ${buttonRow('Track your order', o.trackUrl)}
     `Hi ${o.name},`,
     parts.intro,
     ...(facts.length ? [facts.map(([k, v]) => `${k}: ${v}`).join('\n')] : []),
-    ...(parts.note ? [`Message from Noctis: ${parts.note}`] : []),
+    ...(parts.note ? [`Message from Elite IT Traders: ${parts.note}`] : []),
     ...(showItems ? [itemsText(o as OrderEmailData)] : []),
     `Track your order: ${o.trackUrl}`,
     parts.outro,
-    'Noctis',
+    'Elite IT Traders',
   ].join('\n\n')
   return { subject: parts.subject, html, text }
 }
@@ -108,7 +108,7 @@ ${buttonRow('Track your order', o.trackUrl)}
 export function orderPlacedEmail(o: OrderEmailData): RenderedEmail {
   return orderEmail(o, {
     subject: `Order ${o.number} placed — thank you!`,
-    intro: `Thanks for shopping with Noctis. We have received order ${o.number} and will call or message you to confirm it soon. You pay in cash when it arrives.`,
+    intro: `Thanks for shopping with Elite IT Traders. We have received order ${o.number} and will call or message you to confirm it soon. You pay in cash when it arrives.`,
     showItems: true,
     outro: 'Keep this email: the tracking link works without signing in.',
   })
@@ -202,7 +202,7 @@ export function returnUpdateEmail(
         intro: `We have refunded ${formatPKR(extra.amount ?? 0)} for your return from order ${n}.`,
         facts: [['Refund', formatPKR(extra.amount ?? 0)]],
         note: extra.note,
-        outro: 'Thank you for shopping with Noctis.',
+        outro: 'Thank you for shopping with Elite IT Traders.',
       })
   }
 }

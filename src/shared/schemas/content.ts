@@ -89,7 +89,7 @@ export const CONTENT_DEFAULTS: SiteContentMap = {
     ],
   },
   hero: {
-    badge: 'Studio 16 Graphite Edition — only at Noctis',
+    badge: 'Studio 16 Graphite Edition — only at Elite IT Traders',
     subtitle:
       'Hand-picked laptops, desktops and displays from the world’s finest makers — tuned, tested and delivered in 48 hours. Gaming towers, 49″ OLEDs and featherweight ultrabooks, curated for people who notice the details.',
   },
