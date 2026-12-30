@@ -60,6 +60,8 @@ derived slugs only; an explicit clashing slug is SLUG_TAKEN).
 | POST | /products | catalog.edit | `productSchema` | 201 `ProductDetail` | SLUG_TAKEN, SKU_TAKEN, 400 INVALID_ATTRIBUTE (`fields["attributes.N.value"]`: attribute not in the product's category, or value not an option / not a number) |
 | PATCH | /products/:id | catalog.edit | `productSchema` (full replace of attributes, images and the variant set) | `ProductDetail` | as POST; 409 VARIANT_IN_USE when removing a variant that has stock movements or orders — deactivate it instead |
 | DELETE | /products/:id | catalog.edit | — | 204, sets status ARCHIVED (never hard-deletes) | |
+| POST | /products/import/check | catalog.edit | `importCheckSchema` `{ skus }` | `{ existing: string[] }` (codes already in the shop) | |
+| POST | /products/import | catalog.edit | `importProductsSchema` (up to 50 products, one variant each) | `ImportResult`; existing SKUs are skipped, never changed; no price or no photo → DRAFT | 400 VALIDATION (`fields["products.N.…"]`), 409 IMPORT_CLASH |
 
 New variants start with stock 0; stock only changes through inventory. `costPrice` in the body is ignored for
 roles without `costs.view` (existing value kept). `ProductListItem.lowStock` = any active variant with

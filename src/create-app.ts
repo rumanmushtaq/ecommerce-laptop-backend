@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import cookieParser from 'cookie-parser'
+import { json, type NextFunction, type Request, type Response } from 'express'
 import { config } from './config'
 import { AppModule } from './app.module'
 import { setupDocs } from './docs/swagger'
@@ -45,6 +46,10 @@ export async function createApp(options: CreateAppOptions = {}): Promise<INestAp
   app.use(securityHeaders(config.NODE_ENV === 'production'))
   if (options.trustProxy ?? config.TRUST_PROXY) app.set('trust proxy', true)
   app.use(cookieParser())
+  // A batch of sheet rows with long descriptions is bigger than the default 100 KB body
+  // (wrapped: Nest skips its own body parser for every route when it finds one registered by name)
+  const importBody = json({ limit: '1mb' })
+  app.use('/products/import', (req: Request, res: Response, next: NextFunction) => importBody(req, res, next))
   app.useGlobalFilters(new AllExceptionsFilter())
   if (options.docs) setupDocs(app, config)
   await app.init()

@@ -134,6 +134,46 @@ export const productSchema = z
 export type ProductInput = z.input<typeof productSchema>
 export type ProductParsed = z.output<typeof productSchema>
 
+// ---------- Sheet import (Excel / CSV upload in the admin) ----------
+
+/** Products per request; the admin sends a long sheet in several requests. */
+export const IMPORT_BATCH = 50
+export const IMPORT_MAX_ROWS = 5000
+
+/** One sheet row = one product with a single variant. Published when it has a price and a photo, otherwise a hidden draft. */
+export const importProductSchema = z
+  .object({
+    sku: variantInputSchema.shape.sku,
+    name: productSchema.shape.name,
+    subcategoryId: productSchema.shape.subcategoryId,
+    /** Matched by name; a new brand is created */
+    brand: brandSchema.shape.name,
+    blurb: productSchema.shape.blurb,
+    description: productSchema.shape.description,
+    price: variantInputSchema.shape.price.nullable(),
+    compareAtPrice: variantInputSchema.shape.compareAtPrice,
+    stock: z.number().int('Whole numbers only').min(0, 'Cannot be negative').max(100_000, 'Too large'),
+    images: z
+      .array(z.string().trim().max(500, 'Photo link is too long').regex(/^https?:\/\/\S+$/i, 'Photo links must start with https://'))
+      .max(20, 'At most 20 photos')
+      .default([]),
+  })
+  .refine((p) => p.compareAtPrice == null || p.price === null || p.compareAtPrice > p.price, {
+    path: ['compareAtPrice'],
+    message: 'Old price must be higher than the price',
+  })
+export type ImportProductInput = z.input<typeof importProductSchema>
+export const importProductsSchema = z
+  .object({ products: z.array(importProductSchema).min(1, 'Add at least one product').max(IMPORT_BATCH) })
+  .refine((b) => new Set(b.products.map((p) => p.sku)).size === b.products.length, { path: ['products'], message: 'Each product needs its own code' })
+export const importCheckSchema = z.object({ skus: z.array(z.string().trim().toUpperCase().max(40)).max(IMPORT_MAX_ROWS) })
+/** `skipped`: codes that were already in the shop; those products are left as they are. */
+export interface ImportResult {
+  created: number
+  published: number
+  skipped: string[]
+}
+
 export const productListQuerySchema = listQuerySchema.extend({
   status: z.enum(PRODUCT_STATUSES).optional(),
   categoryId: z.string().optional(),

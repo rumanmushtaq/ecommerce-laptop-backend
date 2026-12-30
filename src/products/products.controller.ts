@@ -1,15 +1,19 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common'
 import type { z } from 'zod'
-import { productListQuerySchema, productSchema } from '../shared'
-import type { Page, ProductDetail, ProductListItem, SessionUser } from '../shared'
+import { importCheckSchema, importProductsSchema, productListQuerySchema, productSchema } from '../shared'
+import type { ImportResult, Page, ProductDetail, ProductListItem, SessionUser } from '../shared'
 import { CurrentUser } from '../auth/current-user.decorator'
 import { Auth } from '../auth/roles.decorator'
 import { ZodPipe } from '../common/zod.pipe'
+import { ProductImportService } from './product-import.service'
 import { ProductsService } from './products.service'
 
 @Controller('products')
 export class ProductsController {
-  constructor(private readonly products: ProductsService) {}
+  constructor(
+    private readonly products: ProductsService,
+    private readonly imports: ProductImportService,
+  ) {}
 
   @Get()
   @Auth('catalog.view')
@@ -31,6 +35,22 @@ export class ProductsController {
   @Auth('catalog.edit')
   create(@Body(new ZodPipe(productSchema)) body: z.output<typeof productSchema>, @CurrentUser() actor: SessionUser): Promise<ProductDetail> {
     return this.products.create(body, actor)
+  }
+
+  /** Which of these product codes are already in the shop (the preview before a sheet import). */
+  @Post('import/check')
+  @HttpCode(200)
+  @Auth('catalog.edit')
+  importCheck(@Body(new ZodPipe(importCheckSchema)) body: z.output<typeof importCheckSchema>): Promise<{ existing: string[] }> {
+    return this.imports.check(body.skus)
+  }
+
+  /** Adds products from a sheet. Codes already in the shop are skipped, never overwritten. */
+  @Post('import')
+  @HttpCode(200)
+  @Auth('catalog.edit')
+  import(@Body(new ZodPipe(importProductsSchema)) body: z.output<typeof importProductsSchema>, @CurrentUser() actor: SessionUser): Promise<ImportResult> {
+    return this.imports.run(body.products, actor)
   }
 
   @Patch(':id')
