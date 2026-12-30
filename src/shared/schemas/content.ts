@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { paisaField } from './common'
+import { imageRefSchema, paisaField } from './common'
 
 /**
  * Editable website blocks, stored as SiteContent rows (key → JSON). The website and the API both fall back to
@@ -22,6 +22,45 @@ export const announcementContentSchema = z.object({
     .array(z.object({ text: shortText(120, 'Message'), target: linkTarget }))
     .min(1, 'Add at least one message')
     .max(6, 'At most 6 messages'),
+})
+
+/** Text that may be left empty */
+const blankText = (max: number) => z.string().trim().max(max, `At most ${max} characters`)
+/** An uploaded picture, or a link to one */
+const slideImage = z.object(imageRefSchema.shape, 'Add a picture').refine((i) => /^(https?:\/\/|\/)\S+$/i.test(i.url), { path: ['url'], message: 'Use a link that starts with https://' })
+
+export const MAX_SLIDES = 8
+export const slideSchema = z
+  .object({
+    /** Off = kept in the admin, not shown on the website */
+    visible: z.boolean(),
+    image: slideImage,
+    /** Tall picture for phones; null = the wide one is cropped */
+    phoneImage: slideImage.nullable(),
+    /** Colour of the text: light on a dark picture, dark on a light one */
+    tone: z.enum(['light', 'dark']),
+    label: blankText(40),
+    title: blankText(40),
+    /** Second headline line, in the brand colour */
+    accent: blankText(40),
+    text: blankText(140),
+    button: blankText(30),
+    /** Where the button goes; without a button the whole picture is the link. Empty = no link */
+    target: z.union([z.literal(''), linkTarget]),
+    button2: blankText(30),
+    target2: z.union([z.literal(''), linkTarget]),
+  })
+  .superRefine((s, ctx) => {
+    if (s.button && !s.target) ctx.addIssue({ code: 'custom', path: ['target'], message: 'Say where this button goes' })
+    if (s.button2 && !s.target2) ctx.addIssue({ code: 'custom', path: ['target2'], message: 'Say where this button goes' })
+  })
+export type SlideContent = z.output<typeof slideSchema>
+
+export const sliderContentSchema = z.object({
+  enabled: z.boolean(),
+  /** How long each slide stays */
+  seconds: z.number().int('Whole seconds only').min(3, '3 to 20').max(20, '3 to 20'),
+  slides: z.array(slideSchema).min(1, 'Keep at least one slide').max(MAX_SLIDES, `At most ${MAX_SLIDES} slides`),
 })
 
 export const heroContentSchema = z.object({
@@ -58,6 +97,7 @@ export const shippingContentSchema = z
 
 export const CONTENT_SCHEMAS = {
   announcement: announcementContentSchema,
+  slider: sliderContentSchema,
   hero: heroContentSchema,
   dealOfWeek: dealOfWeekContentSchema,
   testimonials: testimonialsContentSchema,
@@ -71,13 +111,14 @@ export type SiteContentMap = { [K in ContentKey]: ContentValue<K> }
 
 export const CONTENT_LABELS: Record<ContentKey, string> = {
   announcement: 'Announcement bar',
+  slider: 'Slider',
   hero: 'Hero',
   dealOfWeek: 'Deal of the week',
   testimonials: 'Testimonials',
   shipping: 'Delivery fees',
 }
 
-/** Matches what the website showed before the content editor existed. */
+/** What the website shows until a block is saved. The starter slides are files in the storefront's public/slides. */
 export const CONTENT_DEFAULTS: SiteContentMap = {
   announcement: {
     enabled: true,
@@ -86,6 +127,54 @@ export const CONTENT_DEFAULTS: SiteContentMap = {
       { text: 'Free 48h express delivery on orders over Rs 100,000', target: 'why' },
       { text: 'Cash on delivery across Pakistan: pay the rider when it arrives', target: 'products' },
       { text: 'Trade in your old laptop for up to Rs 207,200 credit', target: 'offers' },
+    ],
+  },
+  slider: {
+    enabled: true,
+    seconds: 6,
+    slides: [
+      {
+        visible: true,
+        image: { url: '/slides/laptops.webp' },
+        phoneImage: { url: '/slides/laptops-phone.webp' },
+        tone: 'light',
+        label: 'Laptops',
+        title: 'Made for work.',
+        accent: 'Ready for more.',
+        text: 'Tested, set up and delivered across Pakistan. Pay when it arrives.',
+        button: 'Shop laptops',
+        target: '/shop/laptops',
+        button2: 'See all products',
+        target2: '/shop',
+      },
+      {
+        visible: true,
+        image: { url: '/slides/audio.webp' },
+        phoneImage: { url: '/slides/audio-phone.webp' },
+        tone: 'dark',
+        label: 'Audio',
+        title: 'Hear every',
+        accent: 'detail.',
+        text: 'Headphones, speakers and microphones for home, work and the road.',
+        button: 'Shop audio',
+        target: '/shop/audio',
+        button2: '',
+        target2: '',
+      },
+      {
+        visible: true,
+        image: { url: '/slides/desk.webp' },
+        phoneImage: { url: '/slides/desk-phone.webp' },
+        tone: 'light',
+        label: 'Computer & gaming gear',
+        title: 'Your desk,',
+        accent: 'upgraded.',
+        text: 'Keyboards, mice and accessories that make every hour easier.',
+        button: 'Shop gear',
+        target: '/shop/computer-gaming-gear',
+        button2: 'See deals',
+        target2: 'offers',
+      },
     ],
   },
   hero: {

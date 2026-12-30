@@ -177,4 +177,39 @@ describe('Site content', () => {
     expect(noCsrf.body.code).toBe('CSRF')
     expect(await db.siteContent.count()).toBe(0)
   })
+
+  describe('slider', () => {
+    const slide = { ...CONTENT_DEFAULTS.slider.slides[0], image: { url: 'https://res.cloudinary.com/demo/image/upload/v1/slides/a.jpg', publicId: 'slides/a' }, phoneImage: null }
+    const put = (slides: unknown[], over = {}) => team.manager.put('/content/slider').set(CSRF).send({ enabled: true, seconds: 5, slides, ...over })
+
+    it('saves slides in order and the website gets them', async () => {
+      const picture = { ...slide, visible: false, label: '', title: '', accent: '', text: '', button: '', target: '/shop', button2: '', target2: '' }
+      const res = await put([picture, slide])
+      expect(res.status).toBe(200)
+      expect((await http().get('/store/content')).body.slider).toEqual({ enabled: true, seconds: 5, slides: [picture, slide] })
+    })
+
+    it('points at the field that is wrong', async () => {
+      for (const [bad, field] of [
+        [{ image: null }, 'slides.1.image'],
+        [{ image: { url: 'javascript:alert(1)' } }, 'slides.1.image.url'],
+        [{ button: 'Shop', target: '' }, 'slides.1.target'],
+        [{ button2: 'More', target2: 'https://evil.example' }, 'slides.1.target2'],
+        [{ title: 'x'.repeat(41) }, 'slides.1.title'],
+      ] as const) {
+        const res = await put([slide, { ...slide, ...bad }])
+        expect(res.status).toBe(400)
+        expect(Object.keys(res.body.fields)).toEqual([field])
+      }
+      expect((await put([])).status).toBe(400)
+      expect((await put(Array(9).fill(slide))).status).toBe(400)
+      expect((await put([slide], { seconds: 2 })).status).toBe(400)
+    })
+
+    it('lets content editors upload slide pictures, and nobody else', async () => {
+      for (const [who, status] of [['owner', 200], ['manager', 200], ['staff', 403], ['accountant', 403]] as const) {
+        expect((await team[who].post('/uploads/sign').set(CSRF).send({ folder: 'slides' })).status).toBe(status)
+      }
+    })
+  })
 })

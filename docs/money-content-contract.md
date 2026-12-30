@@ -101,6 +101,9 @@ for restocked return items is taken off in the month the return was received; ex
 | PUT | /content/:key | content.edit | the key's schema from `CONTENT_SCHEMAS` | `SiteContentEntry` | 404 NOT_FOUND unknown key, 400 VALIDATION |
 | DELETE | /content/:key | content.edit | — | `SiteContentEntry` back on the default (row removed) | |
 
+Slider: up to 8 slides at the top of the landing page. The starter pictures are files in the storefront (`public/slides`);
+the admin proxies `/slides/*` there for its preview. Hidden slides stay in the row, the website leaves them out.
+
 Shipping: the checkout reads `shipping` via `readContent`. `freeOver = 0` means **never free** (change from the
 phase 4 code, which treated 0 as always free). After a PUT the API calls the website's revalidate hook when
 `WEB_REVALIDATE_URL` + `REVALIDATE_SECRET` are set (POST `{ tag: 'store' }`, header `x-revalidate-secret`); without

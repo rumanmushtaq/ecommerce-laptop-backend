@@ -10,14 +10,15 @@ import { cloudinarySignature } from './cloudinary'
 import { MIME_BY_EXT, detectImageType } from './image-type'
 import type { ImageType } from './image-type'
 
-export const UPLOAD_FOLDERS = ['categories', 'brands', 'products', 'receipts'] as const
+export const UPLOAD_FOLDERS = ['categories', 'brands', 'products', 'receipts', 'slides'] as const
 export type UploadFolder = (typeof UPLOAD_FOLDERS)[number]
-/** Who may upload into a folder: expense receipts need expenses.edit, catalog pictures catalog.edit or purchasing.manage. */
+/** Who may upload into a folder: expense receipts need expenses.edit, slider pictures content.edit, catalog pictures catalog.edit or purchasing.manage. */
 export const FOLDER_PERMISSIONS: Record<UploadFolder, Permission[]> = {
   categories: ['catalog.edit', 'purchasing.manage'],
   brands: ['catalog.edit', 'purchasing.manage'],
   products: ['catalog.edit', 'purchasing.manage'],
   receipts: ['expenses.edit'],
+  slides: ['content.edit'],
 }
 
 export function canUploadTo(role: Role, folder: UploadFolder): boolean {

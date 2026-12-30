@@ -10,7 +10,7 @@ import { ZodPipe } from '../common/zod.pipe'
 import { MAX_UPLOAD_BYTES, UPLOAD_FOLDERS, UploadsService, canUploadTo } from './uploads.service'
 import type { SignResult, UploadFolder } from './uploads.service'
 
-const FOLDER_MESSAGE = 'Choose categories, brands, products or receipts'
+const FOLDER_MESSAGE = 'Choose categories, brands, products, receipts or slides'
 const signSchema = z.object({ folder: z.enum(UPLOAD_FOLDERS, FOLDER_MESSAGE) })
 
 function assertFolderAllowed(actor: SessionUser, folder: UploadFolder): void {
@@ -41,7 +41,7 @@ export class UploadsController {
 
   @Post('sign')
   @HttpCode(200)
-  @AuthAny('catalog.edit', 'purchasing.manage', 'expenses.edit')
+  @AuthAny('catalog.edit', 'purchasing.manage', 'expenses.edit', 'content.edit')
   sign(@Body(new ZodPipe(signSchema)) body: { folder: UploadFolder }, @CurrentUser() actor: SessionUser): SignResult {
     assertFolderAllowed(actor, body.folder)
     return this.uploads.sign(body.folder)
@@ -49,7 +49,7 @@ export class UploadsController {
 
   @Post('local')
   @HttpCode(201)
-  @AuthAny('catalog.edit', 'purchasing.manage', 'expenses.edit')
+  @AuthAny('catalog.edit', 'purchasing.manage', 'expenses.edit', 'content.edit')
   async local(@Req() req: Request, @Res({ passthrough: true }) res: Response, @CurrentUser() actor: SessionUser): Promise<{ url: string; publicId: string }> {
     if (!this.uploads.localEnabled()) throw new ApiException(404, 'NOT_FOUND', 'Not found')
     await readMultipart(req, res)

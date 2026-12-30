@@ -20,7 +20,7 @@ Every write adds an AuditLog row (`category.create`, `product.update`, `stock.ad
 
 | Method | Path | Who | Body | Success |
 |---|---|---|---|---|
-| POST | /uploads/sign | catalog.edit or purchasing.manage | `{ folder: 'categories' \| 'brands' \| 'products' }` | 200 `{ mode: 'cloudinary', cloudName, apiKey, timestamp, signature, folder }` — the admin then POSTs the file to `https://api.cloudinary.com/v1_1/<cloudName>/image/upload` with those fields and stores `secure_url` + `public_id` |
+| POST | /uploads/sign | catalog.edit or purchasing.manage (`receipts`: expenses.edit, `slides`: content.edit) | `{ folder: 'categories' \| 'brands' \| 'products' \| 'receipts' \| 'slides' }` | 200 `{ mode: 'cloudinary', cloudName, apiKey, timestamp, signature, folder }` — the admin then POSTs the file to `https://api.cloudinary.com/v1_1/<cloudName>/image/upload` with those fields and stores `secure_url` + `public_id` |
 | — | (same call when Cloudinary env vars are missing) | | | 200 `{ mode: 'local' }` → the admin POSTs `multipart/form-data` (`file`, `folder`) to `/uploads/local` |
 | POST | /uploads/local | same | multipart: `file` (jpeg/png/webp/avif, max 5 MB), `folder` | 201 `{ url: '/api/uploads/<folder>/<name>', publicId: 'local:<folder>/<name>' }`; 404 when Cloudinary is configured or NODE_ENV=production; 400 BAD_FILE |
 | GET | /uploads/:folder/:file | public | — | the stored file (local mode only) |
