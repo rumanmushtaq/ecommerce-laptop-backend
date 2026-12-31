@@ -93,6 +93,28 @@ describe('Site content', () => {
       expect(await db.siteContent.count()).toBe(1)
     })
 
+    it('announcement bar: colour, speed and link-free messages are kept; bars saved before those settings still work', async () => {
+      const bar = {
+        enabled: true,
+        color: '#1d4ed8',
+        speed: 'fast',
+        messages: [
+          { text: '100% genuine products', target: '' },
+          { text: 'Call us', target: 'tel:+923001234567' },
+        ],
+      }
+      expect((await team.owner.put('/content/announcement').set(CSRF).send(bar)).body.value).toEqual(bar)
+      expect((await http().get('/store/content')).body.announcement).toEqual(bar)
+
+      const old = { enabled: true, messages: [{ text: 'Saved last month', target: 'offers' }] }
+      await db.siteContent.update({ where: { key: 'announcement' }, data: { value: old } })
+      expect((await http().get('/store/content')).body.announcement).toEqual({ ...old, color: '#f9d648', speed: 'normal' })
+
+      const bad = await team.owner.put('/content/announcement').set(CSRF).send({ ...bar, color: 'yellow' })
+      expect(bad.status).toBe(400)
+      expect(bad.body.fields).toHaveProperty('color')
+    })
+
     it('answers 400 VALIDATION with field paths for a bad body, and stores nothing', async () => {
       const res = await team.owner
         .put('/content/announcement')

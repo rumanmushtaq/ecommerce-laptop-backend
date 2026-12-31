@@ -9,19 +9,33 @@ import { imageRefSchema, paisaField } from './common'
 const shortText = (max: number, label = 'This') =>
   z.string().trim().min(1, `${label} is required`).max(max, `At most ${max} characters`)
 
-/** Where an announcement or button sends the shopper: a landing section id ("offers") or a site path ("/shop?…") */
+/** Where a button sends the shopper: a landing section id ("offers") or a site path ("/shop?…") */
 const linkTarget = z
   .string()
   .trim()
   .max(200, 'At most 200 characters')
   .regex(/^(\/[^\s]*|[a-z][a-z0-9-]*)$/, 'Use a path like /shop or a section like offers')
 
+/** An announcement may also be plain text (empty) or a phone number to call (tel:+92…) */
+const announcementTarget = z
+  .string()
+  .trim()
+  .max(200, 'At most 200 characters')
+  .regex(/^(|tel:\+?[0-9-]{5,20}|\/[^\s]*|[a-z][a-z0-9-]*)$/, 'Use /shop, offers or tel:+923001234567, or leave it empty')
+
+export const MAX_ANNOUNCEMENTS = 10
 export const announcementContentSchema = z.object({
   enabled: z.boolean(),
+  /** Bar colour; the text turns black or white by itself, whichever is easier to read */
+  color: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/i, 'Pick a colour like #F9D648')
+    .default('#f9d648'),
+  speed: z.enum(['slow', 'normal', 'fast']).default('normal'),
   messages: z
-    .array(z.object({ text: shortText(120, 'Message'), target: linkTarget }))
+    .array(z.object({ text: shortText(120, 'Message'), target: announcementTarget }))
     .min(1, 'Add at least one message')
-    .max(6, 'At most 6 messages'),
+    .max(MAX_ANNOUNCEMENTS, `At most ${MAX_ANNOUNCEMENTS} messages`),
 })
 
 /** Text that may be left empty */
@@ -88,6 +102,33 @@ export const testimonialsContentSchema = z.object({
   items: z.array(testimonialSchema).min(1, 'Keep at least one testimonial').max(12, 'At most 12'),
 })
 
+const googleLink = z
+  .string()
+  .trim()
+  .max(500, 'At most 500 characters')
+  .regex(/^https:\/\/([a-z0-9-]+\.)*(google\.com|goo\.gl|g\.page|g\.co)\/\S+$/i, 'Paste a Google link that starts with https://')
+
+export const MAX_GOOGLE_REVIEWS = 20
+/** The shop's Google reviews and map, copied from its Google Maps page */
+export const googleReviewsContentSchema = z.object({
+  enabled: z.boolean(),
+  /** As Google shows it, e.g. "4.9" */
+  rating: z.string().trim().regex(/^([1-4](\.\d)?|5(\.0)?)$/, 'Like 4.9'),
+  /** How many reviews Google shows */
+  total: z.number({ error: 'Enter a number' }).int().min(0, '0 or more').max(1_000_000, 'Too many'),
+  /** Also finds the shop on the map, so both must match Google */
+  name: shortText(80, 'Shop name'),
+  address: shortText(200, 'Address'),
+  phone: blankText(30),
+  hours: blankText(80),
+  mapsUrl: googleLink,
+  /** Opens Google's "Write a review" window */
+  reviewUrl: googleLink,
+  items: z
+    .array(z.object({ name: shortText(60, 'Name'), rating: z.number().int().min(1).max(5), when: blankText(30), text: blankText(1200) }))
+    .max(MAX_GOOGLE_REVIEWS, `At most ${MAX_GOOGLE_REVIEWS} reviews`),
+})
+
 export const shippingContentSchema = z
   .object({
     flatFee: paisaField,
@@ -101,6 +142,7 @@ export const CONTENT_SCHEMAS = {
   hero: heroContentSchema,
   dealOfWeek: dealOfWeekContentSchema,
   testimonials: testimonialsContentSchema,
+  googleReviews: googleReviewsContentSchema,
   shipping: shippingContentSchema,
 } as const
 
@@ -115,6 +157,7 @@ export const CONTENT_LABELS: Record<ContentKey, string> = {
   hero: 'Hero',
   dealOfWeek: 'Deal of the week',
   testimonials: 'Testimonials',
+  googleReviews: 'Google reviews and map',
   shipping: 'Delivery fees',
 }
 
@@ -122,6 +165,8 @@ export const CONTENT_LABELS: Record<ContentKey, string> = {
 export const CONTENT_DEFAULTS: SiteContentMap = {
   announcement: {
     enabled: true,
+    color: '#f9d648',
+    speed: 'normal',
     messages: [
       { text: 'The Night Sale — up to 12% off until Sunday midnight', target: 'offers' },
       { text: 'Free 48h express delivery on orders over Rs 100,000', target: 'why' },
@@ -225,6 +270,21 @@ export const CONTENT_DEFAULTS: SiteContentMap = {
         quote:
           'Student pricing plus the trade-in on my old laptop took almost Rs 112,000 off. Battery easily lasts a full hospital shift.',
       },
+    ],
+  },
+  googleReviews: {
+    enabled: true,
+    rating: '5.0',
+    total: 2,
+    name: 'ELITE IT TRADERS',
+    address: '1st Floor, Daud Plaza, Hall Rd, Gujjar Gali Garhi Shahu, Lahore, 54000',
+    phone: '+92 334 4442438',
+    hours: '',
+    mapsUrl: 'https://maps.app.goo.gl/9U11W8LdvCQ4ZWDf6',
+    reviewUrl: 'https://search.google.com/local/writereview?placeid=ChIJXSG1OgAbGTkR5_QTNZOHu4s',
+    items: [
+      { name: 'Zia Aslam (MIAN G)', rating: 5, when: 'December 2026', text: 'Quality products and good price ❤️' },
+      { name: 'M Nadeem', rating: 5, when: 'April 2026', text: '' },
     ],
   },
   shipping: { flatFee: 500_00, freeOver: 100_000_00 },
